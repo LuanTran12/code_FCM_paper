@@ -1,0 +1,14 @@
+{
+  "description": "Flask and reactor GPR models use growth rates as biomass predictors. Absolute OD600 and cell concentration are excluded.",
+  "scatter": ["SSC_FSC_ratio_IQR_raw", "SSC_FSC_ratio_P10_raw", "SSC_FSC_ratio_P90_raw", "SSC_mean_raw", "SSC_CV_raw", "SSC_IQR_raw", "SSC_P90_raw"],
+  "dna": ["Mean_MFI_equivalent_Mbp", "Median_MFI_equivalent_Mbp", "distribution_Median_DNA_Mbp", "distribution_Mean_DNA_Mbp", "distribution_CV_DNA_Mbp", "distribution_IQR_DNA_Mbp", "distribution_P10_DNA_Mbp", "distribution_P90_DNA_Mbp", "distribution_Skewness_DNA_Mbp", "distribution_Kurtosis_DNA_Mbp", "Fraction_CE1", "Fraction_CE4", "Fraction_CE8"],
+  "biomass": ["growth_rate_cell_count_h_inv", "growth_rate_OD600_h_inv"],
+  "flask_context": ["plasmid_size_kbp"],
+  "reactor_process": ["trend_1h_OTR_slope", "trend_1h_CTR_slope", "net_pH_control_rate", "total_pH_control_intensity"],
+  "model": {"seed": 42, "optimizer_restarts": 10, "constant_initial": 1.0, "constant_bounds": [0.001, 1000.0], "length_scale_initial": 1.0, "length_scale_bounds": [0.01, 100.0], "noise_initial": 1.0, "noise_bounds": [0.000001, 10.0], "alpha": 0.0, "normalize_y": true},
+  "flask_scope": "210 BL21-derived and DH5alpha observations from 21 cultures at all ten sample positions. No control cultures, no PCN ceiling, no late-phase filter.",
+  "reactor_scope": "122 complete positive-target observations from eight Bioreactor2/4 runs, including the full length of every run. No flask training data.",
+  "figure_scope": "Bioreactor4 cultivation time 2 to 14 h inclusive, 52 samples from four runs. Predictions hold out the entire run, including all its other time points.",
+  "growth_convention": "First-observation missing growth rates assigned zero by convention, not a biological assertion. Later rates are backward interval estimates. Flasks use concentration ratios at source cultivation times; reactors use concentration times reactor volume ratios. Flask sample-position labels are not uniformly cultivation hours.",
+  "validation_status": "Grouped cross-validation."
+}

@@ -1,0 +1,10 @@
+{
+  "cultures": {
+    "inducible": {
+      "color": "#0072B2"
+    },
+    "fixed_control": {
+      "color": "#D55E00"
+    }
+  }
+}

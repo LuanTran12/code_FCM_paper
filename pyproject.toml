@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowpcn"
+version = "0.1.0"
+description = "Flow cytometry plasmid copy number: calibrated DNA per cell, intuitive data processing, features and GPR"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+package-dir = {"flowpcn" = "Data_extraction/flowpcn"}
+packages = ["flowpcn"]
+
+[tool.pytest.ini_options]
+pythonpath = ["Data_extraction"]
+

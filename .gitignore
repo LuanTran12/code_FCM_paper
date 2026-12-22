@@ -1,0 +1,23 @@
+results/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.coverage*
+
+# Local review material and run logs
+/.local/
+/*.log
+/*_err.txt
+/run_done.txt
+
+# Python packaging and local settings
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

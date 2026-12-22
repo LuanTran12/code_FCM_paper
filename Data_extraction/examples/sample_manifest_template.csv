@@ -1,0 +1,4 @@
+sample_id,draq5_fcs,scatter_fcs,noise_gate,dilution_correction
+example_01,path/to/example_01_DRAQ5.fcs,path/to/example_01_PISYTO9.fcs,syto9_and_pi,1.0
+example_02,path/to/example_02_DRAQ5.fcs,path/to/example_02_PI_only.fcs,pi_only,10.0
+

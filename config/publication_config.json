@@ -1,0 +1,74 @@
+{
+    "description":  "General journal-submission plotting configuration. Figure dimensions are final printed dimensions.",
+    "units":  {
+                  "millimetres_per_inch":  25.4
+              },
+    "figure_sizes":  {
+                         "single_column":  {
+                                               "width_mm":  85.0,
+                                               "width_in":  3.3464567,
+                                               "default_height_mm":  70.0,
+                                               "default_height_in":  2.7559055,
+                                               "maximum_height_mm":  225,
+                                               "maximum_height_in":  8.8582677
+                                           },
+                         "full_width":  {
+                                            "width_mm":  170.0,
+                                            "width_in":  6.6929134,
+                                            "default_height_mm":  105.0,
+                                            "default_height_in":  4.1338583,
+                                            "maximum_height_mm":  225,
+                                            "maximum_height_in":  8.8582677,
+                                            "calibration_figure_height_mm":  160,
+                                            "calibration_figure_height_in":  6.2992126
+                                        }
+                     },
+    "matplotlib":  {
+                       "font.family":  "sans-serif",
+                       "font.sans-serif":  [
+                                               "Arial",
+                                               "DejaVu Sans"
+                                           ],
+                       "pdf.fonttype":  42,
+                       "ps.fonttype":  42,
+                       "svg.fonttype":  "none",
+                       "lines.markersize":  4.5,
+                       "lines.linewidth":  1,
+                       "axes.linewidth":  0.8,
+                       "axes.labelsize":  9,
+                       "axes.titlesize":  9,
+                       "axes.labelpad":  4,
+                       "axes.grid":  false,
+                       "axes.spines.top":  false,
+                       "axes.spines.right":  false,
+                       "legend.fontsize":  8,
+                       "legend.title_fontsize":  8,
+                       "legend.frameon":  false,
+                       "xtick.labelsize":  8,
+                       "ytick.labelsize":  8,
+                       "xtick.major.size":  3.5,
+                       "ytick.major.size":  3.5,
+                       "xtick.major.width":  0.8,
+                       "ytick.major.width":  0.8,
+                       "savefig.dpi":  600,
+                       "savefig.transparent":  false,
+                       "font.size":  8,
+                       "mathtext.fontset":  "dejavusans",
+                       "mathtext.default":  "regular"
+                   },
+    "export":  {
+                   "raster_dpi":  600,
+                   "vector_formats":  [
+                                          "pdf",
+                                          "svg"
+                                      ],
+                   "raster_formats":  [
+                                          "png"
+                                      ],
+                   "background":  "white"
+               },
+    "text":  {
+                 "panel_labelsize":  12,
+                 "annotation_size":  7
+             }
+}
