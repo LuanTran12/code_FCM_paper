@@ -1,0 +1,6 @@
+folder_a,folder_b,n_identical_files,explanation
+Figure_2/panel_B/calibration/6403bp_F_plasmid_replica1,Figure_2/panel_B/calibration/6403bp_replica4,20,"One set of run-out standards (measured 2026-06-30) calibrates both cultures. FCS label replica4 = master measurement batch replica3 (20 profiles, slope 0.8469, shared by all BL21 constructs of that batch)."
+Figure_2/panel_B/calibration/6403bp_F_plasmid_replica2,Figure_2/panel_B/calibration/6403bp_replica5,6,"One set of run-out standards (measured 2026-07-03) calibrates both cultures. FCS label replica5 = master measurement batch replica4 (6 profiles, slope 0.8567)."
+Figure_2/panel_B/calibration/no_plasmid_replica1,Figure_2/panel_B/calibration/pUC19_replica1,5,"Run-out standards of 2026-04-29/30 used by both folders. The no_plasmid_replica1 set refits to the calibration of the 18460bp_DH5a rows of the master (5 profiles, slope 0.8048); the folder name does not say so."
+Figure_2/panel_A/6403bp,Figure_2/panel_B/samples/6403bp,1,"The same 6403bp sample file is shown in panel A and panel B."
+Figure_2/panel_A/6403bp_F_plasmid,Figure_2/panel_B/samples/6403bp_F_plasmid,1,"The same low-copy control file is shown in panel A and panel B."

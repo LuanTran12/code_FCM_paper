@@ -1,0 +1,56 @@
+{
+  "gpr": {
+    "flask_all": {
+      "n": 210,
+      "pearson_r": 0.8280098346868427,
+      "rmse": 122.37698390591588,
+      "mae": 71.66334506583078,
+      "bias": -10.440200371909839,
+      "source": "results/tables/01_flask_gpr_loco/cultivation_holdout_predictions.csv"
+    },
+    "reactor_all": {
+      "n": 122,
+      "pearson_r": 0.926441567241528,
+      "rmse": 36.06653739582572,
+      "mae": 26.280483499362976,
+      "bias": -6.7292010001079925,
+      "source": "results/tables/03_reactor_gpr_loo/cultivation_holdout_predictions.csv"
+    },
+    "reactor_figure6": {
+      "n": 52,
+      "pearson_r": 0.9214335033407715,
+      "rmse": 20.9333492908098,
+      "mae": 15.884243789025833,
+      "bias": 5.041829486258251,
+      "source": "results/tables/03_reactor_gpr_loo/cultivation_holdout_predictions.csv (Bioreactor4, 2-14 h)"
+    },
+    "written": "2026-12-23"
+  },
+  "epicl": {
+    "flask_all": {
+      "n": 210,
+      "pearson_r": 0.8668290919839833,
+      "rmse": 109.76192350754438,
+      "mae": 51.66812683104723,
+      "bias": -15.22831178133082,
+      "source": "results/tables/18_epicl_paper_models/flask_loco_predictions.csv"
+    },
+    "reactor_all": {
+      "n": 122,
+      "pearson_r": 0.9097570335471612,
+      "rmse": 39.62386049483527,
+      "mae": 26.057755171294765,
+      "bias": -8.363778130982203,
+      "source": "results/tables/18_epicl_paper_models/reactor_loro_predictions.csv"
+    },
+    "reactor_figure6": {
+      "n": 52,
+      "pearson_r": 0.7978262978158427,
+      "rmse": 31.085073176459762,
+      "mae": 18.874009056221137,
+      "bias": -0.6492603250448459,
+      "source": "results/tables/18_epicl_paper_models/reactor_loro_predictions.csv (Bioreactor4, 2-14 h)"
+    },
+    "written": "2026-12-23"
+  }
+}
