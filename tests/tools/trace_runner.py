@@ -8,7 +8,8 @@ Hooks (installed before the script runs, so the script's own imports pick them u
   epicl.EpICLRegressor.fit and all its predict* / joint_logpdf methods   -> every EpICL model
 Each row passed to a fit or a prediction is identified as a cohort sample (flask or reactor) by its feature values:
 it is matched to the cohort row that agrees on the most columns (at least half; permutation importance shuffles
-some columns). The report counts, per script, predictions of a sample or of a group (cultivation / run) that the
+some columns). Rows of an unknown column subset or order (bare arrays) are identified by a vote over their values;
+shuffled rows that no single sample explains are attributed to the group most of their values come from. The report counts, per script, predictions of a sample or of a group (cultivation / run) that the
 same fitted model was trained on, fits that mix flask and reactor rows, and rows that could not be identified.
 Outputs of the script go to DIR/results/... (ResultDirectories is redirected), never to the repository results/.
 """
@@ -35,6 +36,34 @@ class Identifier:
         self.by_width = {}
         for features in feature_lists:
             self.by_width.setdefault(len(features), []).append(list(features))
+        # value -> cohort rows holding it, for rows of an unknown column subset or order (fallback vote)
+        self.value_index = {}
+        columns = sorted({c for f in feature_lists for c in f})
+        for domain, table in cohorts.items():
+            present = [c for c in columns if c in table.columns]
+            values = table[present].to_numpy(float)
+            for row in range(len(table)):
+                identity = (domain, table["sample_id"].iat[row], table["group_id"].iat[row])
+                for value in set(values[row].tolist()):
+                    self.value_index.setdefault(value, set()).add(identity)
+        self.value_index = {v: ids for v, ids in self.value_index.items() if len(ids) <= 5}  # informative values
+
+    def _vote(self, row: np.ndarray):
+        """Sample (or, for shuffled rows, group) that most of the row's informative values come from."""
+        samples, groups, informative = Counter(), Counter(), 0
+        for value in row.tolist():
+            ids = self.value_index.get(value)
+            if ids:
+                informative += 1
+                samples.update(ids)
+                groups.update({(d, None, g) for d, _, g in ids})
+        if not informative:
+            return None
+        identity, count = samples.most_common(1)[0]
+        if count >= 0.5 * informative:
+            return identity
+        group, count = groups.most_common(1)[0]
+        return group if count >= 0.5 * informative else None
 
     def _match(self, values: np.ndarray, columns: list[str]):
         best_score = np.full(len(values), -1)
@@ -52,14 +81,15 @@ class Identifier:
         return [identity if s >= threshold else None for identity, s in zip(best_id, best_score)]
 
     def __call__(self, X):
-        if hasattr(X, "columns"):
-            return self._match(X.to_numpy(float), [str(c) for c in X.columns])
         values = np.asarray(X, float)
-        best = [None] * len(values)
-        for columns in self.by_width.get(values.shape[1], []):
-            found = self._match(values, columns)
-            best = [b if b is not None else f for b, f in zip(best, found)]
-        return best
+        if hasattr(X, "columns"):
+            best = self._match(values, [str(c) for c in X.columns])
+        else:
+            best = [None] * len(values)
+            for columns in self.by_width.get(values.shape[1], []):
+                found = self._match(values, columns)
+                best = [b if b is not None else f for b, f in zip(best, found)]
+        return [b if b is not None else self._vote(row) for b, row in zip(best, values)]
 
 
 class Tracer:
@@ -81,7 +111,7 @@ class Tracer:
         if len({d for d, _, _ in known}) > 1:
             self.events["mixed_domain_fit"] += 1
             self._example("mixed_domain_fit", kind, known[:3])
-        model.__dict__["_trace_train"] = ({s for _, s, _ in known}, {(d, g) for d, _, g in known})
+        model.__dict__["_trace_train"] = ({s for _, s, _ in known if s is not None}, {(d, g) for d, _, g in known})
 
     def on_predict(self, model, X, kind):
         train = model.__dict__.get("_trace_train")
