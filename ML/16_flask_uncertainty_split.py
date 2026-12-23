@@ -117,3 +117,10 @@ print(summary[["model", "k", "sd_epistemic_median", "sd_aleatoric_median", "shar
 pred.to_csv(RESULTS.tables / "learning_curve_predictions.csv", index=False)
 curve.to_csv(RESULTS.tables / "learning_curve_by_cultivation.csv", index=False)
 summary.to_csv(RESULTS.tables / "learning_curve_summary.csv", index=False)
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("flask", "flask_master.xlsx")], configs=[CONFIG_DIR / "gpr.json", CONFIG_DIR / "epicl.json", CONFIG_DIR / "learning_curve.json"])

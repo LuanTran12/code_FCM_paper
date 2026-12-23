@@ -109,3 +109,10 @@ report = ("All scenarios use complete run holdouts. Evaluation: 112 observations
           "ALL RUN METRICS\n" + metrics_all.to_string(index=False) +
           "\n\nBIOREACTOR4 METRICS\n" + metrics_bioreactor4.to_string(index=False) +
           "\n\nPERMUTATION\n" + permutation.to_string(index=False))
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("reactor", "reactor_master.xlsx")], configs=[CONFIG_DIR / "gpr.json"])

@@ -65,3 +65,10 @@ report = f"""Flask GPR V04.1 strain transfer (S7)
 Input: flask/flask_master.xlsx (released), seed {CONFIG['model']['seed']}.
 {statistics.round(4).to_string(index=False)}
 """
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("flask", "flask_master.xlsx")], configs=[CONFIG_DIR / "gpr.json"])

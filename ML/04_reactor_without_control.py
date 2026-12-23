@@ -70,3 +70,10 @@ decision.to_csv(RESULTS.tables / "prespecified_decision_rule.csv", index=False)
 report = (f"Prespecified rule: r >= {MIN_PEARSON_R} and MAE <= {MAX_MAE_MULTIPLIER * REFERENCE_MAE:.2f} PCN.\n\n"
           + comparison.to_string(index=False) + "\n\n" + decision.to_string(index=False))
 print(report)
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("reactor", "reactor_master.xlsx")], configs=[CONFIG_DIR / "gpr.json"])

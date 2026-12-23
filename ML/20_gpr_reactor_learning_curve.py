@@ -62,3 +62,10 @@ print(f"k = 7 vs leave one run out (ML/03, Full reactor): max abs difference {di
 assert len(j) == len(reactor) and diff < 1e-6
 pred.to_csv(RESULTS.tables / "learning_curve_predictions.csv", index=False)
 print(f"done in {time.time() - start:.0f} s")
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("reactor", "reactor_master.xlsx")], configs=[CONFIG_DIR / "gpr.json", CONFIG_DIR / "learning_curve.json"])

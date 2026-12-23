@@ -85,3 +85,10 @@ print(metrics[["scope", "feature_set", "model", "n", "r2", "rmse", "coverage_95"
 pred.to_csv(RESULTS.tables / "holdout_predictions.csv", index=False)
 joint.to_csv(RESULTS.tables / "joint_logpdf_per_group.csv", index=False)
 metrics.to_csv(RESULTS.tables / "metrics_epicl_vs_gpr_tabpfn.csv", index=False)
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("flask", "flask_master.xlsx"), release_file("reactor", "reactor_master.xlsx")], configs=[CONFIG_DIR / "gpr.json", CONFIG_DIR / "epicl.json"])

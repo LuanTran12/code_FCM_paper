@@ -44,6 +44,7 @@ data, audit, FEATURES = load_reactor_v04_cohort_from_release(reactor_master, CON
 print(f"cohort: {len(data)} observations, {data['group_id'].nunique()} runs; "
       f"{int((~audit['included']).sum())} master rows excluded")
 data.to_csv(RESULTS.tables / "model_cohort.csv", index=False)
+audit.loc[~audit["included"]].to_csv(RESULTS.tables / "cohort_exclusions.csv", index=False)  # reason per row
 pd.DataFrame([{"feature_set": label, "position": i, "feature": f}
               for label, fs in FEATURE_SETS.items() for i, f in enumerate(fs)]
              ).to_csv(RESULTS.tables / "features.csv", index=False)
@@ -92,3 +93,10 @@ predictions.to_csv(RESULTS.tables / "cultivation_holdout_predictions.csv", index
 figure_data.to_csv(RESULTS.tables / "two_panel_figure_data.csv", index=False)
 metrics.to_csv(RESULTS.tables / "overall_metrics.csv", index=False)
 pd.DataFrame(per_run).to_csv(RESULTS.tables / "per_cultivation_metrics.csv", index=False)
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("reactor", "reactor_master.xlsx")], configs=[CONFIG_DIR / "gpr.json"])

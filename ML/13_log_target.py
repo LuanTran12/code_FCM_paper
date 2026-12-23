@@ -143,3 +143,10 @@ print(boot.round(1).to_string(index=False))
 pred.to_csv(RESULTS.tables / "holdout_predictions.csv", index=False)
 table.to_csv(RESULTS.tables / "metrics_pcn_vs_log.csv", index=False)
 boot.to_csv(RESULTS.tables / "bootstrap_rmse_change.csv", index=False)
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("flask", "flask_master.xlsx"), release_file("reactor", "reactor_master.xlsx")], configs=[CONFIG_DIR / "gpr.json", CONFIG_DIR / "epicl.json"])

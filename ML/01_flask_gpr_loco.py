@@ -39,6 +39,7 @@ n_excluded = int((~audit["included"]).sum())
 print(f"cohort: {len(data)} samples, {data['group_id'].nunique()} cultivations, {len(FEATURES)} features; "
       f"{n_excluded} master rows excluded (controls without plasmid or without positive qPCR PCN)")
 data.to_csv(RESULTS.tables / "flask_V04_1_cohort.csv", index=False)
+audit.loc[~audit["included"]].to_csv(RESULTS.tables / "cohort_exclusions.csv", index=False)  # reason per row
 pd.DataFrame({"position": range(len(FEATURES)), "feature": FEATURES}).to_csv(
     RESULTS.tables / "features.csv", index=False)
 
@@ -69,3 +70,10 @@ Input: flask/flask_master.xlsx (released). Cohort: {len(data)} samples, {data['g
 {statistics.round(4).to_string(index=False)}
 """
 print(report)
+
+
+# %% Run record (versions, git commit, SHA-256 of inputs and configs)
+from common.provenance import write_run_info  # noqa: E402
+from common.release_data import release_file  # noqa: E402
+
+write_run_info(RESULTS.tables, Path(__file__).name, inputs=[release_file("flask", "flask_master.xlsx")], configs=[CONFIG_DIR / "gpr.json"])
