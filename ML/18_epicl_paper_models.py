@@ -34,6 +34,7 @@ from scipy import stats
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask, load_reactor
+from flowpcn import metrics
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
 from ML.functions.reactor_evaluation import reactor_evaluation_rows
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort, load_reactor_v04_cohort_from_release, reactor_feature_list
@@ -43,7 +44,7 @@ RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 TABLES = CODE_ROOT / "results/tables"
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))
 EPICL = json.loads((CONFIG_DIR / "epicl.json").read_text(encoding="utf-8"))["epicl"]
-Z, HIGH = 1.96, 100.0  # GPR interval as flowpcn.gpr.INTERVAL_Z; "high PCN" threshold of the accuracy checks
+Z, HIGH = metrics.Z95_ROUNDED, 100.0  # GPR interval as flowpcn.gpr.INTERVAL_Z; "high PCN" threshold of the accuracy checks
 EPICL_COLUMNS = ["predicted", "prediction_std", "lower_95", "upper_95", "mean_lower_95", "mean_upper_95",
                  "sigma_epistemic", "sigma_aleatoric", "logpdf", "pit"]
 SCATTER, DNA, BIOMASS, PROCESS = (CONFIG[k] for k in ("scatter", "dna", "biomass", "reactor_process"))
@@ -258,14 +259,13 @@ print(f"F done: {time.time() - start:.0f} s", flush=True)
 def statistics(part):
     y, p = part["observed"].to_numpy(float), part["predicted"].to_numpy(float)
     e, hi = p - y, y >= HIGH
-    return {"n": len(y), "pearson_r": float(np.corrcoef(y, p)[0, 1]),
-            "r2": float(1 - np.sum(e ** 2) / np.sum((y - y.mean()) ** 2)), "rmse": float(np.sqrt(np.mean(e ** 2))),
-            "mae": float(np.mean(np.abs(e))), "bias": float(np.mean(e)),
-            "coverage_95": float(np.mean((y >= part["lower_95"]) & (y <= part["upper_95"]))),
-            "mean_interval_width": float(np.mean(part["upper_95"] - part["lower_95"])),
+    return {"n": len(y), "pearson_r": metrics.pearson_r(y, p), "r2": metrics.r2(y, p), "rmse": metrics.rmse(y, p),
+            "mae": metrics.mae(y, p), "bias": metrics.bias(y, p),
+            "coverage_95": metrics.interval_coverage(y, part["lower_95"], part["upper_95"]),
+            "mean_interval_width": metrics.mean_interval_width(part["lower_95"], part["upper_95"]),
             "nll": float(-np.mean(part["logpdf"])), "n_high": int(hi.sum()),
-            "rmse_high": float(np.sqrt(np.mean(e[hi] ** 2))) if hi.any() else np.nan,
-            "bias_high": float(np.mean(e[hi])) if hi.any() else np.nan}
+            "rmse_high": metrics.rmse(y[hi], p[hi]) if hi.any() else np.nan,
+            "bias_high": metrics.bias(y[hi], p[hi]) if hi.any() else np.nan}
 
 
 def gaussian(frame):

@@ -5,8 +5,8 @@ from __future__ import annotations
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.metrics import r2_score
 
+from flowpcn import metrics
 from final_publication import figure_size, panel_label
 from interval_display import capped_range, mark_cut_intervals
 
@@ -18,15 +18,12 @@ def prediction_summary(frame):
     former +- 1.96 x prediction_std rule; EpICL: its asymmetric 95 % interval).
     """
     y, p = frame.observed.to_numpy(float), frame.predicted.to_numpy(float)
-    residual = p - y
     lower, upper = frame.lower_95.to_numpy(float), frame.upper_95.to_numpy(float)
-    return dict(n=len(y), n_cultivations=frame.group_id.nunique(),
-                pearson_r=float(np.corrcoef(y, p)[0, 1]) if np.std(y) and np.std(p) else np.nan,
-                r2=float(r2_score(y, p)) if len(y) > 1 else np.nan,
-                rmse=float(np.sqrt(np.mean(residual**2))), mae=float(np.mean(abs(residual))),
-                bias=float(np.mean(residual)), n_negative_predictions=int((p < 0).sum()),
-                nominal_95_coverage=float(np.mean((y >= lower) & (y <= upper))),
-                mean_interval_width=float(np.mean(upper - lower)))
+    return dict(n=len(y), n_cultivations=frame.group_id.nunique(), pearson_r=metrics.pearson_r(y, p),
+                r2=metrics.r2(y, p) if len(y) > 1 else np.nan, rmse=metrics.rmse(y, p), mae=metrics.mae(y, p),
+                bias=metrics.bias(y, p), n_negative_predictions=int((p < 0).sum()),
+                nominal_95_coverage=metrics.interval_coverage(y, lower, upper),
+                mean_interval_width=metrics.mean_interval_width(lower, upper))
 
 
 def summarise(predictions, by=()):

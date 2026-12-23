@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+
+from flowpcn import metrics
 
 
 def prediction_metrics(table: pd.DataFrame) -> dict[str, float]:
@@ -17,14 +18,12 @@ def prediction_metrics(table: pd.DataFrame) -> dict[str, float]:
     observed = pd.to_numeric(table["observed"], errors="raise").to_numpy(float)
     predicted = pd.to_numeric(table["predicted"], errors="raise").to_numpy(float)
     sd = pd.to_numeric(table["prediction_std"], errors="raise").to_numpy(float)
-    residual = predicted - observed
-    ss_total = np.sum((observed - observed.mean()) ** 2)
     return {
         "n": int(len(table)),
-        "r": float(stats.pearsonr(observed, predicted).statistic),
-        "R²": float(1 - np.sum(residual ** 2) / ss_total),
-        "RMSE": float(np.sqrt(np.mean(residual ** 2))),
-        "MAE": float(np.mean(np.abs(residual))),
-        "Bias": float(np.mean(residual)),
-        "95 % coverage": float(np.mean((observed >= predicted - 1.96 * sd) & (observed <= predicted + 1.96 * sd))),
+        "r": metrics.pearson_r(observed, predicted),
+        "R²": metrics.r2(observed, predicted),
+        "RMSE": metrics.rmse(observed, predicted),
+        "MAE": metrics.mae(observed, predicted),
+        "Bias": metrics.bias(observed, predicted),
+        "95 % coverage": metrics.interval_coverage(observed, *metrics.gaussian_interval(predicted, sd, metrics.Z95_ROUNDED)),
     }

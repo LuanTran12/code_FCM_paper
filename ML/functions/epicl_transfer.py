@@ -17,7 +17,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-Z95 = stats.norm.ppf(0.975)
+from flowpcn import metrics
+
+Z95 = metrics.Z95
 
 
 def make_regressor(settings: dict):
@@ -58,8 +60,8 @@ def pooled(source: pd.DataFrame, train: pd.DataFrame, features, target) -> tuple
 def statistics(part: pd.DataFrame) -> dict:
     """Uncertainty-aware scores of one prediction block (EpICL columns; GPR rows need only mean/std, see gaussian_nll)."""
     y = part["observed"].to_numpy(float)
-    s = {"coverage_95": float(np.mean((y >= part["lower_95"]) & (y <= part["upper_95"]))),
-         "mean_interval_width": float(np.mean(part["upper_95"] - part["lower_95"]))}
+    s = {"coverage_95": metrics.interval_coverage(y, part["lower_95"], part["upper_95"]),
+         "mean_interval_width": metrics.mean_interval_width(part["lower_95"], part["upper_95"])}
     if "logpdf" in part:
         s["nll"] = float(-part["logpdf"].mean())
         s["epistemic_share"] = float(np.mean(part["sigma_epistemic"] ** 2 / part["prediction_std"] ** 2))

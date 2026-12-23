@@ -21,13 +21,14 @@ CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_reactor
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.metrics import Z95_ROUNDED
 from ML.functions.mlgpr_v04_1 import load_reactor_v04_cohort_from_release
 from ML.functions.learning_curve_splits import learning_curve_splits
 
 RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))
 PROTOCOL = json.loads((CONFIG_DIR / "learning_curve.json").read_text(encoding="utf-8"))
-Z95 = 1.96
+Z95 = Z95_ROUNDED  # as ML/03
 FEATURES = [*CONFIG["scatter"], *CONFIG["dna"], *CONFIG["biomass"], *CONFIG["reactor_process"]]  # as ML/03
 reactor, _, cohort_features = load_reactor_v04_cohort_from_release(load_reactor(), CONFIG)
 reactor = reactor.reset_index(drop=True)

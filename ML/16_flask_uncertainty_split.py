@@ -21,6 +21,7 @@ CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.metrics import Z95
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort
 from ML.functions.learning_curve_splits import learning_curve_splits
 from ML.functions import epicl_transfer as ep
@@ -30,7 +31,7 @@ TABLES = CODE_ROOT / "results/tables"
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))
 PROTOCOL = json.loads((CONFIG_DIR / "learning_curve.json").read_text(encoding="utf-8"))
 EPICL = json.loads((CONFIG_DIR / "epicl.json").read_text(encoding="utf-8"))["epicl"]
-Z, TARGET = 1.959963984540054, "target_pcn"
+Z, TARGET = Z95, "target_pcn"
 K_GRID, N_PERM = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20], 5
 flask, _, F = load_flask_v04_1_cohort(load_flask(), CONFIG)
 flask = flask.reset_index(drop=True)

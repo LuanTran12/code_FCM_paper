@@ -18,6 +18,8 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from . import metrics
+
 DEFAULT_SETTINGS = {
     "seed": 42,
     "optimizer_restarts": 10,
@@ -30,7 +32,7 @@ DEFAULT_SETTINGS = {
     "alpha": 0.0,
     "normalize_y": True,
 }
-INTERVAL_Z = 1.96  # 95 % interval = mean +- 1.96 SD
+INTERVAL_Z = metrics.Z95_ROUNDED  # 95 % interval = mean +- 1.96 SD
 
 
 def build_gpr(settings: dict | None = None) -> Pipeline:
@@ -134,21 +136,15 @@ def prediction_statistics(frame: pd.DataFrame, *, observed="observed", predicted
     """n, Pearson r, R2 (1 - SSE/SST), RMSE, MAE, bias (predicted - observed) and 95 % interval coverage."""
     y = pd.to_numeric(frame[observed], errors="raise").to_numpy(float)
     p = pd.to_numeric(frame[predicted], errors="raise").to_numpy(float)
-    residual = p - y
-    sst = float(np.sum((y - np.mean(y)) ** 2))
-    r2 = float(1 - np.sum(residual ** 2) / sst) if sst > 0 else np.nan
-    r = float(stats.pearsonr(y, p).statistic) if len(y) > 1 and np.std(y) and np.std(p) else np.nan
     coverage = np.nan
     if std in frame:
         sigma = pd.to_numeric(frame[std], errors="coerce").to_numpy(float)
         valid = np.isfinite(sigma)
         if valid.any():
-            coverage = float(np.mean((y[valid] >= p[valid] - INTERVAL_Z * sigma[valid]) &
-                                     (y[valid] <= p[valid] + INTERVAL_Z * sigma[valid])))
+            coverage = metrics.interval_coverage(y[valid], *metrics.gaussian_interval(p[valid], sigma[valid], INTERVAL_Z))
     return {
-        "n": len(frame), "pearson_r": r, "r2": r2,
-        "rmse": float(np.sqrt(np.mean(residual ** 2))),
-        "mae": float(np.mean(np.abs(residual))), "bias": float(np.mean(residual)),
+        "n": len(frame), "pearson_r": metrics.pearson_r(y, p), "r2": metrics.r2(y, p),
+        "rmse": metrics.rmse(y, p), "mae": metrics.mae(y, p), "bias": metrics.bias(y, p),
         "nominal_95_interval_coverage": coverage,
     }
 
@@ -165,24 +161,18 @@ def regression_metrics(frame: pd.DataFrame, observed="observed", predicted="pred
     """n, Pearson r, RMSE, MAE and bias (predicted - observed)."""
     y = pd.to_numeric(frame[observed], errors="raise").to_numpy(float)
     p = pd.to_numeric(frame[predicted], errors="raise").to_numpy(float)
-    residual = p - y
-    r = stats.pearsonr(y, p).statistic if len(y) > 1 and np.std(y) and np.std(p) else np.nan
-    return {"n": len(y), "pearson_r": float(r), "rmse": float(np.sqrt(np.mean(residual**2))),
-            "mae": float(np.mean(np.abs(residual))), "bias": float(np.mean(residual))}
+    return {"n": len(y), "pearson_r": metrics.pearson_r(y, p), "rmse": metrics.rmse(y, p),
+            "mae": metrics.mae(y, p), "bias": metrics.bias(y, p)}
 
 
 def prediction_summary(frame: pd.DataFrame) -> dict:
     """Overall statistics of out-of-fold predictions (needs group_id): adds n_cultivations, negative predictions,
     nominal 95 % coverage and the mean width of the 95 % interval."""
-    from sklearn.metrics import r2_score
-
     y, p = frame.observed.to_numpy(float), frame.predicted.to_numpy(float)
-    residual = p - y
     sd = frame.prediction_std.to_numpy(float)
-    return dict(n=len(y), n_cultivations=frame.group_id.nunique(),
-                pearson_r=float(np.corrcoef(y, p)[0, 1]) if np.std(y) and np.std(p) else np.nan,
-                r2=float(r2_score(y, p)) if len(y) > 1 else np.nan,
-                rmse=float(np.sqrt(np.mean(residual**2))), mae=float(np.mean(abs(residual))),
-                bias=float(np.mean(residual)), n_negative_predictions=int((p < 0).sum()),
-                nominal_95_coverage=float(np.mean(abs(residual) <= INTERVAL_Z * sd)),
-                mean_interval_width=float(np.mean(2 * INTERVAL_Z * sd)))
+    lower, upper = metrics.gaussian_interval(p, sd, INTERVAL_Z)
+    return dict(n=len(y), n_cultivations=frame.group_id.nunique(), pearson_r=metrics.pearson_r(y, p),
+                r2=metrics.r2(y, p) if len(y) > 1 else np.nan, rmse=metrics.rmse(y, p), mae=metrics.mae(y, p),
+                bias=metrics.bias(y, p), n_negative_predictions=int((p < 0).sum()),
+                nominal_95_coverage=metrics.interval_coverage(y, lower, upper),
+                mean_interval_width=metrics.mean_interval_width(lower, upper))

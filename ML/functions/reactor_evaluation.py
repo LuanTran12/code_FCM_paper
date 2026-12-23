@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr, prediction_statistics
+from flowpcn.metrics import rmse
 
 
 def reactor_evaluation_rows(frame, *, group_column="group_id", time_column="time_h"):
@@ -100,7 +101,7 @@ def grouped_reactor_permutation(
         fit_gpr(model, training[features], training[target])
         baseline_mean, baseline_std = predict_gpr(model, test[features])
         observed = test[target].to_numpy(float)
-        baseline_fold_rmse = float(np.sqrt(np.mean((baseline_mean - observed) ** 2)))
+        baseline_fold_rmse = rmse(observed, baseline_mean)
         baseline_parts.append(pd.DataFrame({
             "group_id": held_out,
             "sample_id": test.sample_id.to_numpy(),
@@ -117,7 +118,7 @@ def grouped_reactor_permutation(
                 shuffled.loc[:, columns] = original[order]
                 mean, _ = predict_gpr(model, shuffled)
                 permuted[(family, repeat)].append(mean)
-                fold_rmse = float(np.sqrt(np.mean((mean - observed) ** 2)))
+                fold_rmse = rmse(observed, mean)
                 fold_rows.append({
                     "held_out_group": held_out,
                     "feature_family": family,
@@ -131,12 +132,12 @@ def grouped_reactor_permutation(
     if len(baseline) != 112:
         raise AssertionError(f"Expected 112 evaluation rows, found {len(baseline)}")
     observed = baseline.observed.to_numpy(float)
-    baseline_rmse = float(np.sqrt(np.mean((baseline.predicted.to_numpy(float) - observed) ** 2)))
+    baseline_rmse = rmse(observed, baseline.predicted.to_numpy(float))
     repeat_rows = []
     for family in families:
         for repeat in range(repeats):
             predicted = np.concatenate(permuted[(family, repeat)])
-            permuted_rmse = float(np.sqrt(np.mean((predicted - observed) ** 2)))
+            permuted_rmse = rmse(observed, predicted)
             repeat_rows.append({
                 "feature_family": family,
                 "repeat": repeat,

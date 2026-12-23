@@ -30,6 +30,7 @@ sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask, load_reactor
 from flowpcn.cohorts import flask_feature_list, reactor_feature_list
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr, prediction_summary
+from flowpcn.metrics import Z95_ROUNDED, gaussian_interval
 
 RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))
@@ -116,7 +117,7 @@ def holdout(data, features, domain):
         output["domain"] = domain
         output["observed"] = test["target_yield"].to_numpy(float)
         output["predicted"], output["prediction_std"] = predicted, prediction_std
-        output["prediction_95_low"], output["prediction_95_high"] = predicted - 1.96 * prediction_std, predicted + 1.96 * prediction_std
+        output["prediction_95_low"], output["prediction_95_high"] = gaussian_interval(predicted, prediction_std, Z95_ROUNDED)
         prediction_rows.append(output)
         fit_rows.append({"domain": domain, "held_out_group": held_out, "n_train": len(train), "n_test": len(test), **fit})
         print(f"{domain}: held out {held_out}, n={len(test)}", flush=True)

@@ -9,7 +9,7 @@ import json
 
 import numpy as np
 
-from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.gpr import INTERVAL_Z, build_gpr, fit_gpr, predict_gpr
 
 TIME_LIKE_COLUMNS = (
     "time", "time_h", "cultivation_time_h_source", "time_since_induction_h", "induction",
@@ -42,8 +42,8 @@ def fit_transfer_scenario(train, test, features, *, target, model_settings, scen
     predictions["observed"] = test[target].to_numpy(float)
     predictions["predicted"] = mean
     predictions["prediction_std"] = std
-    predictions["lower_95"] = mean - 1.96 * std
-    predictions["upper_95"] = mean + 1.96 * std
+    predictions["lower_95"] = mean - INTERVAL_Z * std
+    predictions["upper_95"] = mean + INTERVAL_Z * std
     bounds = kernel_bound_flags(model.named_steps["gpr"].kernel_)
     audit = dict(
         scenario=scenario,

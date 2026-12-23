@@ -23,13 +23,14 @@ CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask, load_reactor
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.metrics import Z95
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort, load_reactor_v04_cohort_from_release
 from ML.functions import epicl_transfer as ep
 
 RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))
 EPICL = json.loads((CONFIG_DIR / "epicl.json").read_text(encoding="utf-8"))["epicl"]
-TARGET, Z, HIGH, LOW = "target_pcn", stats.norm.ppf(0.975), 100.0, 10.0
+TARGET, Z, HIGH, LOW = "target_pcn", Z95, 100.0, 10.0
 flask, _, FLASK_FEATURES = load_flask_v04_1_cohort(load_flask(), CONFIG)
 reactor, _, _ = load_reactor_v04_cohort_from_release(load_reactor(), CONFIG)
 R22 = CONFIG["scatter"] + CONFIG["dna"] + CONFIG["biomass"]

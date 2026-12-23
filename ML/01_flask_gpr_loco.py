@@ -21,6 +21,7 @@ import pandas as pd
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask
+from flowpcn.metrics import metrics_by_time_window
 from flowpcn.gpr import grouped_gpr_predictions
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort
 
@@ -51,15 +52,7 @@ assert (loco["group_id"] == loco["held_out_group"]).all()
 
 
 # %% 4. Evaluation: statistics for all samples, by time window and for the 18.46 kbp constructs
-def window_metrics(table, label):
-    rows = []
-    for window, part in [("all", table)] + list(table.groupby("time_window")):
-        error = part["predicted"] - part["observed"]
-        rows.append({"model": label, "window": window, "n": len(part),
-                     "pearson_r": float(np.corrcoef(part["observed"], part["predicted"])[0, 1]),
-                     "mae": float(error.abs().mean()), "rmse": float(np.sqrt((error ** 2).mean())),
-                     "bias": float(error.mean())})
-    return rows
+window_metrics = metrics_by_time_window  # rows: model, window, n, r, MAE, RMSE, bias
 
 big = loco["construct_id"].isin(["18460bp", "18460bp_DH5a"])
 statistics = pd.DataFrame(window_metrics(loco, "LOCO all constructs")
