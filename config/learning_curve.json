@@ -1,0 +1,6 @@
+{
+  "description": "Learning-curve protocol of ML/16 (flask), ML/19 (reactor, EpICL) and ML/20 (reactor, GPR). Features and model settings come from config/gpr.json and config/epicl.json; this file only sets the training-set orders.",
+  "n_permutations": 10,
+  "seed": 20261202,
+  "protocol": "Outer loop: each group (flask cultivation or reactor run) held out completely. Inner loop: n_permutations random orders of the other groups (numpy default_rng(seed)); train on the first k groups (nested, k = 1 .. all others)."
+}

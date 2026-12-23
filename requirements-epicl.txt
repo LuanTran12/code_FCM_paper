@@ -1,0 +1,6 @@
+# Python 3.11 (EpICL needs Python >= 3.11); environment of ML/09, 13, 16, 18 and 19. CPU only.
+# The EpICL weights (Hugging Face PotoSacho/epicl, revision v1.0.0) are downloaded on first use.
+-r requirements.txt
+epicl==0.1.0
+torch==2.15.0
+pyarrow==19.0.1

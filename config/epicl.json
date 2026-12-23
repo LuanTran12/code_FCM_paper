@@ -1,0 +1,18 @@
+{
+  "description": "EpICL (arXiv:2612.04473, package epicl 0.1.0, weights PotoSacho/epicl v1.0.0), the in-context regressor of the ML figures. Same features, cohorts, held-out groups and seeds as the GPR (config/gpr.json).",
+  "epicl": {
+    "size": "small",
+    "latent": false,
+    "seed": 42,
+    "coverage": 0.95
+  },
+  "in_domain_sizes": [
+    "small",
+    "large"
+  ],
+  "methods": [
+    "epicl_reactor_only",
+    "epicl_pooled"
+  ],
+  "environment": "conda env fcm_epicl (Python 3.11, requirements.txt pins + epicl + pyarrow 19.0.1); CPU only"
+}
