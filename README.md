@@ -32,6 +32,29 @@ Each script writes its outputs under `results/tables/<script>/` or
 `results/figures/<script>/`. Individual scripts can also be run from the root.
 For example, `python Figure/Figure_2.py` reproduces Figure 2 without fitting a model.
 
+### EpICL models
+
+The ML figures (Figures 5 and 6, Supplementary Figures S6 to S9) can also be drawn from EpICL, a pretrained
+in-context regressor whose predictive uncertainty splits into an epistemic part (lack of data) and an aleatoric
+part (noise). EpICL needs Python 3.11, so its scripts run in a second environment. Run them after
+`ML/run_all.py` and before `Figure/run_all.py` (together about 1.5 h on a CPU):
+
+```powershell
+python ML/20_gpr_reactor_learning_curve.py      # GPR environment, about 20 s
+py -3.11 -m venv .venv-epicl
+.\.venv-epicl\Scripts\Activate.ps1
+python -m pip install -r requirements-epicl.txt
+python ML/09_epicl_in_domain.py
+python ML/13_log_target.py
+python ML/16_flask_uncertainty_split.py
+python ML/18_epicl_paper_models.py
+python ML/19_epicl_reactor_learning_curve.py
+```
+
+`Figure/run_all.py` then draws each ML figure twice, from the GPR and with `--model epicl` (outputs in
+`results/figures/<script>_EpICL/`), and adds the GPR versus EpICL comparison figures. A single figure:
+`python Figure/Figure_6.py --model epicl`. Details: [ML/README.md](ML/README.md).
+
 ## Data used by the scripts
 
 | Path within the dataset | Use |
