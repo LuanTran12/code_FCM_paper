@@ -60,7 +60,9 @@ def _axis_ranges(gpr: pd.DataFrame, ols_prediction: pd.DataFrame) -> dict[str, f
     points_max = float(max(gpr["observed"].max(), gpr["predicted"].max()))
     gpr_lower, gpr_upper = capped_range(points_max, gpr["prediction_95_low"].min(), gpr["prediction_95_high"].max())
     y_step = 50.0 if gpr_upper < 900 else 100.0
-    gpr_y_lower = _nice_lower(gpr_lower * 1.05, y_step)
+    # predicted PCN cannot be negative: hold the axis at 0 and let mark_cut_intervals flag the clipped
+    # interval arms with downward triangles
+    gpr_y_lower = max(0.0, _nice_lower(gpr_lower * 1.05, y_step))
     gpr_y_upper = _nice_upper(gpr_upper * 1.05, y_step)
 
     wb_lower = float(ols_prediction["prediction_interval_lower"].min())
