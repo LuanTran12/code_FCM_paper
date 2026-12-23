@@ -1,8 +1,10 @@
-"""Figure 5: GPR predictions (A, C) and intuitive data processing association (B, D) for the 18.46 kbp plasmid, before and from 6 h.
+"""Figure 5: model predictions (A, C) and intuitive data processing association (B, D) for the 18.46 kbp plasmid, before and from 6 h.
 
+Usage: python Figure/Figure_5.py [--model gpr|epicl]   (default gpr; see functions/model_choice.py).
 Data (released): flask/flask_master.xlsx via common.release_data.load_flask() and the held out
-(leave one cultivation out) GPR predictions of ML/01_flask_gpr_loco.py (results/tables/01_flask_gpr_loco/
-cultivation_holdout_predictions.csv, joined by sample_id).
+(leave one cultivation out) predictions of ML/01_flask_gpr_loco.py (GPR, results/tables/01_flask_gpr_loco/
+cultivation_holdout_predictions.csv) or ML/18_epicl_paper_models.py (EpICL, flask_loco_predictions.csv), joined by
+sample_id. EpICL draws its own (asymmetric) 95 % interval instead of predicted +- 1.96 SD.
 Cohort: the 70 samples of the constructs 18460bp (BL21-derived) and 18460bp_DH5a (7 cultivations), split at
 time_h = 6 h (35 samples before 6 h, 35 from 6 h). Observed PCN is a master column; the qPCR bars are qpcr_pcn +- 1 SD
 of the PCN of the replicate wells (qpcr/qpcr_replicate_summary.csv, ddof = 1, not clipped); qPCR derived pDNA [Mbp chromosome equivalent^-1] =
@@ -34,16 +36,17 @@ from common.release_data import CONFIG, ResultDirectories, load_flask, qpcr_sd_b
 from final_publication import apply_publication_config, ordinary_ols_prediction, save_figure_triplet  # noqa: E402
 from f3_flask_cohort import model_feature_columns, prepare_flask_figure_cohort, qpcr_pdna_mbp_per_ce  # noqa: E402
 from f5_errorbar_figures import plot_figure5, window_statistics  # noqa: E402
+from model_choice import LABELS, output_stem, selected_model, source, with_interval  # noqa: E402
 
 PUBLICATION = json.loads((CONFIG / "publication_config.json").read_text(encoding="utf-8"))
 MODEL_CONFIG = json.loads((CONFIG / "gpr.json").read_text(encoding="utf-8"))
 apply_publication_config(PUBLICATION)
-STEM = Path(__file__).stem
+MODEL = selected_model()
+LABEL = LABELS[MODEL]
+STEM = output_stem(Path(__file__).stem, MODEL)
 RESULTS = ResultDirectories.for_analysis(STEM)
 
-LOCO_PREDICTIONS = CODE_ROOT / "results/tables/01_flask_gpr_loco/cultivation_holdout_predictions.csv"
-if not LOCO_PREDICTIONS.exists():
-    raise FileNotFoundError(f"{LOCO_PREDICTIONS} not found. Run ML/run_all.py first.")
+LOCO_PREDICTIONS = source(MODEL, "flask_loco")
 
 CONSTRUCTS = ["18460bp", "18460bp_DH5a"]
 SPLIT_H = 6
@@ -55,11 +58,11 @@ WHITE_ORDER = ["18460bp", "18460bp_DH5a"]
 # %% 2. Load the flask master, select the 70 sample cohort and join the held out GPR predictions
 flask = load_flask()
 cohort = prepare_flask_figure_cohort(flask, model_feature_columns(MODEL_CONFIG))
-loco = pd.read_csv(LOCO_PREDICTIONS)
-cohort = cohort.merge(loco[["sample_id", "observed", "predicted", "prediction_std"]].rename(
+loco = with_interval(pd.read_csv(LOCO_PREDICTIONS))
+cohort = cohort.merge(loco[["sample_id", "observed", "predicted", "prediction_std", "lower_95", "upper_95"]].rename(
     columns={"observed": "observed_in_ml_table"}), on="sample_id", how="left", validate="one_to_one")
 if cohort["predicted"].isna().any():
-    raise RuntimeError("A cohort sample has no held out GPR prediction in the ML output.")
+    raise RuntimeError(f"A cohort sample has no held out {LABEL} prediction in the ML output.")
 observed_difference = float((cohort["observed_in_ml_table"] - cohort["qpcr_pcn"]).abs().max())
 fig5 = cohort.loc[cohort["construct_id"].isin(CONSTRUCTS)].copy()
 if len(fig5) != 70 or fig5["group_id"].nunique() != 7:
@@ -76,8 +79,8 @@ gpr["qpcr_upper"] = pcn_bars["upper"].to_numpy()
 gpr["observed"] = fig5["qpcr_pcn"]
 gpr["predicted"] = fig5["predicted"]
 gpr["prediction_std"] = fig5["prediction_std"]
-gpr["prediction_95_low"] = gpr["predicted"] - 1.96 * gpr["prediction_std"]
-gpr["prediction_95_high"] = gpr["predicted"] + 1.96 * gpr["prediction_std"]
+gpr["prediction_95_low"] = fig5["lower_95"]    # GPR: predicted - 1.96 SD; EpICL: 2.5 % quantile
+gpr["prediction_95_high"] = fig5["upper_95"]   # GPR: predicted + 1.96 SD; EpICL: 97.5 % quantile
 
 white = fig5[["sample_id", "group_id", "construct_id", "biological_replicate", "time_h"]].copy()
 white["target_pcn"] = fig5["qpcr_pcn"]
@@ -108,10 +111,10 @@ if [len(table) for table in panels.values()] != [35, 35, 35, 35]:
 
 # %% 4. Displayed statistics and the intuitive data processing OLS fits (refitted per window)
 statistics = pd.DataFrame([
-    {"window": "before_6h", "panel_type": "GPR", **window_statistics(panels["A"], "observed", "predicted", True)},
+    {"window": "before_6h", "panel_type": LABEL, **window_statistics(panels["A"], "observed", "predicted", True)},
     {"window": "before_6h", "panel_type": "intuitive",
      **window_statistics(panels["B"], "qpcr_pdna_mbp_per_ce", "FCM_excess_pDNA_Mbp_per_cell", False)},
-    {"window": "from_6h", "panel_type": "GPR", **window_statistics(panels["C"], "observed", "predicted", True)},
+    {"window": "from_6h", "panel_type": LABEL, **window_statistics(panels["C"], "observed", "predicted", True)},
     {"window": "from_6h", "panel_type": "intuitive",
      **window_statistics(panels["D"], "qpcr_pdna_mbp_per_ce", "FCM_excess_pDNA_Mbp_per_cell", False)},
 ])
@@ -130,7 +133,7 @@ ols_fits = pd.DataFrame([
 # %% 5. Render the figure and save
 figure, axes, legend, axis_ranges = plot_figure5(
     panels["A"], panels["B"], panels["C"], panels["D"], early_prediction, late_prediction,
-    statistics, PUBLICATION, keep_qpcr_bars=True,
+    statistics, PUBLICATION, keep_qpcr_bars=True, model_label=LABEL,
 )
 save_figure_triplet(figure, RESULTS.figures, STEM)
 plt.close(figure)
@@ -147,13 +150,13 @@ axis_ranges.to_csv(RESULTS.tables / "Figure5_axis_ranges.csv", index=False)
 
 
 # %% 7. Report
-report = f"""Figure 5 from the released flask master and the ML/01 held out predictions
+report = f"""Figure 5 ({LABEL}) from the released flask master and the held out predictions
 
 Inputs: flask/flask_master.xlsx; {LOCO_PREDICTIONS.relative_to(CODE_ROOT).as_posix()}
 Cohort: constructs {', '.join(CONSTRUCTS)}, {len(fig5)} samples, {fig5['group_id'].nunique()} cultivations;
 before 6 h n = {len(panels['A'])}, from 6 h n = {len(panels['C'])}.
 Max abs difference master qPCR PCN versus the observed column of the ML table: {observed_difference:.3g}
-Displayed statistics (GPR panels: r, n, MAE [PCN]; intuitive data processing panels: r, n):
+Displayed statistics ({LABEL} panels: r, n, MAE [PCN]; intuitive data processing panels: r, n):
 {statistics.to_string(index=False)}
 intuitive data processing OLS fits (refitted):
 {ols_fits.to_string(index=False)}

@@ -1,4 +1,8 @@
-"""Flask GPR and intuitive data processing by time window for Supplement S6."""
+"""Flask model (GPR or EpICL) and intuitive data processing by time window for Supplement S6.
+
+The model intervals are drawn from the columns prediction_95_low / prediction_95_high (GPR: mean +- 1.96 SD;
+EpICL: its asymmetric 95 % interval); the model name is the parameter model_label.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,7 @@ import pandas as pd
 from scipy import stats
 
 from final_publication import draw_prediction_interval, figure_size, ordinary_ols_prediction
+from interval_display import capped_range, mark_cut_intervals
 
 
 def add_qpcr_sd(axis, table, x, y, lower, upper):
@@ -48,6 +53,7 @@ def plot_flask_gpr_intuitive_split(
     split_hour: float = 6,
     panel_a_xmax: float | None = None,
     split_column: str = "time_h",
+    model_label: str = "GPR",
 ):
     """Render the final flask comparison using one explicit split column.
 
@@ -56,7 +62,7 @@ def plot_flask_gpr_intuitive_split(
     The returned Panel A statistics additionally include MAE per window.
     """
     required_a = {
-        "observed", "predicted", "prediction_std", "construct_id", split_column,
+        "observed", "predicted", "prediction_95_low", "prediction_95_high", "construct_id", split_column,
     }
     required_b = {
         "qpcr_pdna_mbp_per_ce", "FCM_excess_pDNA_Mbp_per_cell", "construct_id",
@@ -90,23 +96,23 @@ def plot_flask_gpr_intuitive_split(
                 linewidth=.25, zorder=4,
             )
 
-    ax_a.errorbar(
-        gpr["observed"], gpr["predicted"],
-        yerr=1.96 * gpr["prediction_std"], fmt="none", ecolor="0.65",
-        elinewidth=.45, alpha=.35, capsize=0, zorder=1,
+    ax_a.vlines(
+        gpr["observed"], gpr["prediction_95_low"], gpr["prediction_95_high"],
+        colors="0.65", linewidth=.45, alpha=.35, zorder=1,
     )
     max_identity = max(float(gpr["observed"].max()), float(gpr["predicted"].max()))
     ax_a.plot([0, max_identity], [0, max_identity], "--", color="0.55", linewidth=.8)
     ax_a.axhline(0, color="0.72", linewidth=.7, zorder=0)
     ax_a.set_xlabel("Observed qPCR derived PCN [-]")
-    ax_a.set_ylabel("GPR predicted qPCR derived PCN [-]")
+    ax_a.set_ylabel(f"{model_label} predicted qPCR derived PCN [-]")
     ax_a.set_xlim(0, panel_a_xmax if panel_a_xmax is not None else max_identity * 1.04)
-    interval_low = (gpr["predicted"] - 1.96 * gpr["prediction_std"]).min()
-    interval_high = (gpr["predicted"] + 1.96 * gpr["prediction_std"]).max()
+    interval_low, interval_high = capped_range(max_identity, gpr["prediction_95_low"].min(),
+                                               gpr["prediction_95_high"].max())
     y_low = min(float(interval_low), float(gpr["predicted"].min()), 0.0)
     y_high = max(float(interval_high), float(gpr["predicted"].max()), ax_a.get_xlim()[1])
     pad = .035 * (y_high - y_low)
     ax_a.set_ylim(y_low - pad, y_high + pad)
+    mark_cut_intervals(ax_a, gpr["observed"], gpr["prediction_95_low"], gpr["prediction_95_high"], color="0.65")
 
     model, prediction = ordinary_ols_prediction(
         association, "qpcr_pdna_mbp_per_ce", "FCM_excess_pDNA_Mbp_per_cell"

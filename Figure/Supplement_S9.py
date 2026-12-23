@@ -1,5 +1,9 @@
-"""Supplementary S9: GPR with the extraction target (extracted plasmid DNA per cell) for the 18.46 kbp plasmid (A, flask) and
-Bioreactor 4 (B, reactor).
+"""Supplementary S9: model with the extraction target (extracted plasmid DNA per cell) for the 18.46 kbp plasmid (A, flask)
+and Bioreactor 4 (B, reactor).
+
+Usage: python Figure/Supplement_S9.py [--model gpr|epicl]   (default gpr; see functions/model_choice.py). EpICL: the same
+samples with the predictions of ML/18_epicl_paper_models.py (yield_target_predictions.csv; same target, features and
+held-out groups as ML/06); EpICL draws its own (asymmetric) 95 % interval instead of predicted +- 1.96 SD.
 
 Data: held out predictions of ML/06_extraction_target_gpr.py (results/tables/06_extraction_target_gpr/):
 Supplement_S9_panel_A_flask_exact_data.csv (70 samples of the constructs 18460bp and 18460bp_DH5a, 7 cultivations),
@@ -31,10 +35,13 @@ from common.release_data import CONFIG, ResultDirectories, load_reactor  # noqa:
 from final_publication import apply_publication_config, save_figure_triplet  # noqa: E402
 from s9_extraction_target import plot_s9_extraction_target  # noqa: E402
 from t2_metrics import prediction_metrics  # noqa: E402
+from model_choice import LABELS, output_stem, selected_model, source  # noqa: E402
 
 PUBLICATION = json.loads((CONFIG / "publication_config.json").read_text(encoding="utf-8"))
 apply_publication_config(PUBLICATION)
-STEM = Path(__file__).stem
+MODEL = selected_model()
+LABEL = LABELS[MODEL]
+STEM = output_stem(Path(__file__).stem, MODEL)
 RESULTS = ResultDirectories.for_analysis(STEM)
 SOURCE = CODE_ROOT / "results/tables/06_extraction_target_gpr"
 FLASK_PANEL, REACTOR_PANEL = SOURCE / "Supplement_S9_panel_A_flask_exact_data.csv", SOURCE / "Supplement_S9_panel_B_reactor_exact_data.csv"
@@ -60,6 +67,29 @@ for panel, table in (("A", flask), ("B", reactor)):
         checks.append({"check": f"panel {panel} {column} equals the complete predictions", "pass": difference <= 1e-12,
                        "detail": f"max abs difference {difference:.3g}"})
 
+if MODEL == "epicl":  # same samples, EpICL predictions of ML/18 replace the GPR columns of ML/06
+    epicl = pd.read_csv(source(MODEL, "yield")).query("model == 'EpICL'").rename(
+        columns={"observed": "observed_ml18", "lower_95": "prediction_95_low", "upper_95": "prediction_95_high"})
+    model_columns = ["predicted", "prediction_std", "prediction_95_low", "prediction_95_high"]
+
+    def with_epicl(table):
+        joined = table.drop(columns=model_columns).merge(
+            epicl[["sample_id", "domain", "observed_ml18", *model_columns]], on=["sample_id", "domain"], how="left",
+            validate="one_to_one")
+        return joined, float((joined["observed"] - joined["observed_ml18"]).abs().max())
+
+    for panel in ("A", "B"):
+        original = flask if panel == "A" else reactor
+        table, difference = with_epicl(original)
+        checks.append({"check": f"panel {panel} EpICL prediction for every sample, same observed target as ML/06",
+                       "pass": bool(table["predicted"].notna().all() and difference <= 1e-9),
+                       "detail": f"max abs difference of the observed target {difference:.3g}"})
+        table = table[list(original.columns)]
+        if panel == "A":
+            flask = table
+        else:
+            reactor = table
+
 # Reactor time points without an extraction yield (Bioreactor 4)
 reactor_master = load_reactor()
 no_yield = reactor_master.loc[reactor_master["experiment"].eq("Bioreactor4")
@@ -79,6 +109,8 @@ statistics = pd.DataFrame([
 statistics.to_csv(RESULTS.tables / "S9_displayed_statistics.csv", index=False)
 stats_a, stats_b = statistics.set_index("shown_in").loc["S9 A"], statistics.set_index("shown_in").loc["S9 B"]
 for label, row, r_expected, mae_expected in (("A", stats_a, 0.9182, 1.3380), ("B", stats_b, 0.8223, 0.5128)):
+    if MODEL != "gpr":
+        break  # the reported values are those of the GPR
     checks.append({"check": f"panel {label} r and MAE reproduce the reported values ({r_expected}, {mae_expected})",
                    "pass": abs(row["r"] - r_expected) <= 1e-4 and abs(row["MAE"] - mae_expected) <= 1e-4,
                    "detail": f"r {row['r']:.6f}, MAE {row['MAE']:.6f}"})
@@ -89,7 +121,7 @@ if not checks["pass"].all():
 
 
 # %% 4. Plot, check the layout and save
-figure, axes, legends, limits = plot_s9_extraction_target(flask, reactor, statistics, PUBLICATION)
+figure, axes, legends, limits = plot_s9_extraction_target(flask, reactor, statistics, PUBLICATION, model_label=LABEL)
 figure.canvas.draw()
 renderer = figure.canvas.get_renderer()
 layout = []

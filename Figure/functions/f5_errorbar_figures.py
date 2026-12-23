@@ -1,4 +1,9 @@
-"""Figure 5 plotting and statistics by time window."""
+"""Figure 5 plotting and statistics by time window.
+
+The model intervals are drawn from the columns prediction_95_low / prediction_95_high (GPR: mean +- 1.96 SD; EpICL:
+its asymmetric 95 % interval) and the model name is the parameter model_label. The y range is capped
+(interval_display.capped_range); intervals cut at the edge are marked with a triangle (never the case for the GPR).
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ import pandas as pd
 from scipy import stats
 
 from final_publication import draw_prediction_interval, figure_size
+from interval_display import capped_range, mark_cut_intervals
 
 
 PRODUCTION_COLOR = "#9467bd"
@@ -51,8 +57,8 @@ def _nice_lower(value: float, step: float) -> float:
 def _axis_ranges(gpr: pd.DataFrame, ols_prediction: pd.DataFrame) -> dict[str, float]:
     x_step = 50.0 if gpr["observed"].max() < 600 else 100.0
     x_upper = _nice_upper(float(gpr["observed"].max()) * 1.05, x_step)
-    gpr_lower = float((gpr["predicted"] - 1.96 * gpr["prediction_std"]).min())
-    gpr_upper = float((gpr["predicted"] + 1.96 * gpr["prediction_std"]).max())
+    points_max = float(max(gpr["observed"].max(), gpr["predicted"].max()))
+    gpr_lower, gpr_upper = capped_range(points_max, gpr["prediction_95_low"].min(), gpr["prediction_95_high"].max())
     y_step = 50.0 if gpr_upper < 900 else 100.0
     gpr_y_lower = _nice_lower(gpr_lower * 1.05, y_step)
     gpr_y_upper = _nice_upper(gpr_upper * 1.05, y_step)
@@ -76,11 +82,6 @@ def _axis_ranges(gpr: pd.DataFrame, ols_prediction: pd.DataFrame) -> dict[str, f
 def _mark_scatter(collection: PathCollection) -> PathCollection:
     collection.set_gid("data_marker")
     return collection
-
-
-def _mark_interval(container) -> None:
-    for collection in container[2]:
-        collection.set_gid("interval_bar")
 
 
 def _plot_points(axis, table: pd.DataFrame, x: str, y: str) -> None:
@@ -113,6 +114,7 @@ def plot_split_figure5(
     late_prediction: pd.DataFrame,
     statistics: pd.DataFrame,
     publication_config: dict,
+    model_label: str = "GPR",
 ) -> tuple[plt.Figure, list[plt.Axes], object, pd.DataFrame]:
     """Render the publication-size 2 by 2 split-window Figure 5."""
     fig, axes = plt.subplots(2, 2, figsize=figure_size(170, 142))
@@ -133,17 +135,16 @@ def plot_split_figure5(
         axis_rows.append(ranges)
 
         _plot_points(gpr_axis, gpr, "observed", "predicted")
-        intervals = gpr_axis.errorbar(
+        intervals = gpr_axis.vlines(
             gpr["observed"],
-            gpr["predicted"],
-            yerr=1.96 * gpr["prediction_std"],
-            fmt="none",
-            ecolor="0.55",
-            elinewidth=0.45,
+            gpr["prediction_95_low"],
+            gpr["prediction_95_high"],
+            colors="0.55",
+            linewidth=0.45,
             alpha=0.20,
             zorder=1,
         )
-        _mark_interval(intervals)
+        intervals.set_gid("interval_bar")
         identity_end = min(ranges["gpr_x_max"], ranges["gpr_y_max"])
         gpr_axis.plot([0, identity_end], [0, identity_end], "--",
                       color="0.55", linewidth=0.8, zorder=2)
@@ -152,9 +153,11 @@ def plot_split_figure5(
             xlim=(ranges["gpr_x_min"], ranges["gpr_x_max"]),
             ylim=(ranges["gpr_y_min"], ranges["gpr_y_max"]),
             xlabel="Observed qPCR derived PCN [-]",
-            ylabel="GPR predicted PCN [-]",
+            ylabel=f"{model_label} predicted PCN [-]",
             title=title,
         )
+        mark_cut_intervals(gpr_axis, gpr["observed"], gpr["prediction_95_low"], gpr["prediction_95_high"],
+                           color=GPR_INTERVAL_COLOR)
 
         _plot_points(
             wb_axis,
@@ -174,7 +177,7 @@ def plot_split_figure5(
         wb_axis.xaxis.set_major_locator(MaxNLocator(nbins=5, prune="upper"))
 
         gpr_stats = statistics.loc[
-            statistics["window"].eq(window) & statistics["panel_type"].eq("GPR")
+            statistics["window"].eq(window) & statistics["panel_type"].eq(model_label)
         ].iloc[0]
         wb_stats = statistics.loc[
             statistics["window"].eq(window)
@@ -210,7 +213,7 @@ def plot_split_figure5(
                markeredgecolor="black", markeredgewidth=0.3, markersize=4.5,
                label="DH5α"),
         Line2D([], [], linestyle="none", marker="|", markersize=9, color="0.55",
-               alpha=0.35, label="95% prediction interval (GPR)"),
+               alpha=0.35, label=f"95% prediction interval ({model_label})"),
         Line2D([], [], linestyle="--", color="0.55", linewidth=0.8,
                label="Identity"),
         Line2D([], [], color="black", linewidth=1.1, label="OLS fit"),
@@ -284,11 +287,12 @@ def plot_figure5(
     statistics_table: pd.DataFrame,
     publication_config: dict,
     keep_qpcr_bars: bool,
+    model_label: str = "GPR",
 ):
     """Replot the frozen Figure 5 layout with clearer interval styling."""
     figure, axes, _, axis_ranges = plot_split_figure5(
         early_gpr, early_white, late_gpr, late_white,
-        early_prediction, late_prediction, statistics_table, publication_config,
+        early_prediction, late_prediction, statistics_table, publication_config, model_label,
     )
     # The inherited label position touches the four-digit top y tick in the
     # left panels. A small, uniform shift preserves the panel labels and gives

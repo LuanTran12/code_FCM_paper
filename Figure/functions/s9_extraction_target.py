@@ -1,4 +1,4 @@
-"""Extraction target GPR plots for Supplement S9."""
+"""Extraction target plots for Supplement S9 (GPR or EpICL; the model name is the parameter model_label)."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _limits(table):
     return low - 0.035 * span, high + 0.035 * span
 
 
-def _panel_base(axis, table, statistics, letter, panel_label_size):
+def _panel_base(axis, table, statistics, letter, panel_label_size, model_label="GPR"):
     low, high = _limits(table)
     interval = axis.vlines(
         table["observed"], table["prediction_95_low"], table["prediction_95_high"],
@@ -50,7 +50,7 @@ def _panel_base(axis, table, statistics, letter, panel_label_size):
     axis.xaxis.set_major_locator(MaxNLocator(nbins=5, prune="both"))
     axis.yaxis.set_major_locator(MaxNLocator(nbins=5, prune="upper"))
     axis.set_xlabel("Observed extracted pDNA\n" + r"[Mbp cell$^{-1}$]")
-    axis.set_ylabel("GPR predicted extracted pDNA\n" + r"[Mbp cell$^{-1}$]")
+    axis.set_ylabel(f"{model_label} predicted extracted pDNA\n" + r"[Mbp cell$^{-1}$]")
     axis.text(
         0.04, 0.86,
         f"r = {statistics['r']:.3f}\n"
@@ -67,15 +67,15 @@ def _panel_base(axis, table, statistics, letter, panel_label_size):
     return low, high
 
 
-def plot_s9_extraction_target(flask, reactor, statistics, publication):
+def plot_s9_extraction_target(flask, reactor, statistics, publication, model_label="GPR"):
     """Plot the saved extraction-target predictions without changing values."""
     figure, axes = plt.subplots(1, 2, figsize=figure_size(170, 95))
     figure.subplots_adjust(left=0.15, right=0.96, bottom=0.17, top=0.80, wspace=0.46)
     panel_size = publication["text"]["panel_labelsize"]
     stats = statistics.set_index("shown_in")
     limits = {
-        "A": _panel_base(axes[0], flask, stats.loc["S9 A"], "A", panel_size),
-        "B": _panel_base(axes[1], reactor, stats.loc["S9 B"], "B", panel_size),
+        "A": _panel_base(axes[0], flask, stats.loc["S9 A"], "A", panel_size, model_label),
+        "B": _panel_base(axes[1], reactor, stats.loc["S9 B"], "B", panel_size, model_label),
     }
 
     flask_styles = {

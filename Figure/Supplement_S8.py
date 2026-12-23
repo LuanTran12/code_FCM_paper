@@ -1,4 +1,7 @@
-"""Supplementary S8: feature analysis of the reactor GPR (Bioreactor 4, runs R1 to R4, 2 to 14 h, n = 52).
+"""Supplementary S8: feature analysis of the reactor model (Bioreactor 4, runs R1 to R4, 2 to 14 h, n = 52).
+
+Usage: python Figure/Supplement_S8.py [--model gpr|epicl]   (default gpr; see functions/model_choice.py). EpICL:
+the same file names written by ML/18_epicl_paper_models.py (same scenarios, held-out runs and permutations).
 
 Data (released): reactor/reactor_master.xlsx via common.release_data.load_reactor() (observed qPCR PCN `qpcr_pcn`,
 joined to the model results by sample_id) and the model results of ML/05_reactor_feature_analysis.py
@@ -33,14 +36,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "functions"))
 from common.release_data import attach_reactor_observations, CONFIG, ResultDirectories, load_reactor  # noqa: E402
 from final_publication import apply_publication_config, figure_size, save_figure_triplet  # noqa: E402
 from plot_annotations import mark_scatter, statistics_text  # noqa: E402
+from model_choice import LABELS, output_stem, selected_model, source  # noqa: E402
 
 PUB = json.loads((CONFIG / "publication_config.json").read_text(encoding="utf-8"))
 apply_publication_config(PUB)
-STEM = Path(__file__).stem
+MODEL = selected_model()
+LABEL = LABELS[MODEL]
+STEM = output_stem(Path(__file__).stem, MODEL)
 RESULTS = ResultDirectories.for_analysis(STEM)
 
 CAMPAIGN = "Bioreactor4"
-ML05 = CODE_ROOT / "results/tables/05_reactor_feature_analysis"
+ML05 = source(MODEL, "s8_folder")
 FILES = {
     "predictions": ML05 / "S8_Bioreactor4_predictions.csv",
     "metrics": ML05 / "S8_refit_metrics_Bioreactor4_52.csv",
@@ -118,7 +124,7 @@ for axis, scenario, letter in zip(axes.flat[:4], SCENARIOS, "ABCD"):
     axis.text(-.15, 1.03, letter, transform=axis.transAxes, fontsize=PUB["text"]["panel_labelsize"],
               fontweight="bold", va="bottom")
     axis.set_xlabel("Observed qPCR derived PCN [-]", fontsize=7)
-    axis.set_ylabel("GPR predicted PCN [-]", fontsize=7, labelpad=4)
+    axis.set_ylabel(f"{LABEL} predicted PCN [-]", fontsize=7, labelpad=4)
     axis.tick_params(axis="both", labelsize=7)
     axis.xaxis.set_major_locator(MaxNLocator(nbins=4, prune="both"))
     axis.yaxis.set_major_locator(MaxNLocator(nbins=5, prune="both"))
@@ -141,7 +147,7 @@ for model_name, rows in no_control_predictions.groupby("model", sort=False):
                            "ml_pearson_r": ml_row["pearson_r"], "ml_mae": ml_row["mae"], "ml_n": int(ml_row["n"])})
 axis.set(xlim=(0, c_upper), ylim=(c_lower, c_upper))
 axis.set_xlabel("Observed qPCR derived PCN [-]", fontsize=7)
-axis.set_ylabel("GPR predicted PCN [-]", fontsize=7, labelpad=4)
+axis.set_ylabel(f"{LABEL} predicted PCN [-]", fontsize=7, labelpad=4)
 axis.tick_params(axis="both", labelsize=7)
 lines = ["R2 to R4"]
 for row in no_control_metrics.itertuples(index=False):

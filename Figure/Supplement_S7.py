@@ -1,4 +1,7 @@
-"""Supplementary S7: strain transfer of the flask GPR between the BL21-derived strain and DH5alpha (18.46 kbp).
+"""Supplementary S7: strain transfer of the flask model between the BL21-derived strain and DH5alpha (18.46 kbp).
+
+Usage: python Figure/Supplement_S7.py [--model gpr|epicl]   (default gpr; see functions/model_choice.py). EpICL:
+ML/18_epicl_paper_models.py (flask_strain_transfer_predictions.csv; reference = EpICL leave one cultivation out).
 
 Data (released): flask/flask_master.xlsx via common.release_data.load_flask() (observed qPCR PCN) and
 the model results of ML/02_flask_strain_transfer.py (results/tables/02_flask_strain_transfer/
@@ -31,17 +34,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "functions"))
 from common.release_data import CONFIG, ResultDirectories, load_flask  # noqa: E402
 from final_publication import apply_publication_config, save_figure_triplet  # noqa: E402
 from s7_transfer import plot_strain_transfer_final, summarise  # noqa: E402
+from model_choice import LABELS, output_stem, selected_model, source, with_interval  # noqa: E402
 
 PUBLICATION = json.loads((CONFIG / "publication_config.json").read_text(encoding="utf-8"))
 apply_publication_config(PUBLICATION)
-STEM = Path(__file__).stem
+MODEL = selected_model()
+LABEL = LABELS[MODEL]
+STEM = output_stem(Path(__file__).stem, MODEL)
 RESULTS = ResultDirectories.for_analysis(STEM)
 
-TRANSFER_PREDICTIONS = CODE_ROOT / "results/tables/02_flask_strain_transfer/S7_transfer_predictions.csv"
-LOCO_PREDICTIONS = CODE_ROOT / "results/tables/01_flask_gpr_loco/cultivation_holdout_predictions.csv"
-for path in (TRANSFER_PREDICTIONS, LOCO_PREDICTIONS):
-    if not path.exists():
-        raise FileNotFoundError(f"{path} not found. Run ML/run_all.py first.")
+TRANSFER_PREDICTIONS = source(MODEL, "strain_transfer")
+LOCO_PREDICTIONS = source(MODEL, "flask_loco")
 DIRECTIONS = (("Forward", "18460bp"), ("Reverse", "18460bp_DH5a"))  # (scenario, held out construct)
 MODEL_COLUMNS = ["predicted", "prediction_std", "lower_95", "upper_95"]
 
@@ -49,8 +52,8 @@ MODEL_COLUMNS = ["predicted", "prediction_std", "lower_95", "upper_95"]
 # %% 2. Load the master (observed values) and the model results
 flask = load_flask()
 observed_master = flask[["sample_id", "qpcr_pcn"]]
-transfer = pd.read_csv(TRANSFER_PREDICTIONS)
-loco = pd.read_csv(LOCO_PREDICTIONS)
+transfer = with_interval(pd.read_csv(TRANSFER_PREDICTIONS))
+loco = with_interval(pd.read_csv(LOCO_PREDICTIONS))
 
 
 # %% 3. Join the transfer predictions to the master rows by sample_id
@@ -89,7 +92,7 @@ transfer_summary = summarise(s7, by=("scenario",)).rename(columns={"scenario": "
 figure = plot_strain_transfer_final(s7, plot_metrics, PUBLICATION["text"]["panel_labelsize"])
 for axis in figure.axes[:2]:
     axis.set_xlabel("Observed qPCR derived PCN [-]")
-    axis.set_ylabel("GPR predicted qPCR derived PCN [-]")
+    axis.set_ylabel(f"{LABEL} predicted qPCR derived PCN [-]")
     axis.xaxis.set_major_locator(MaxNLocator(nbins=5, prune="upper"))
     axis.yaxis.set_major_locator(MaxNLocator(nbins=5, prune="lower"))
     for label in axis.texts:
@@ -123,7 +126,7 @@ transfer_summary.to_csv(RESULTS.tables / "S7_transfer_metrics.csv", index=False)
 
 
 # %% 8. Report
-report = f"""Supplementary S7 (strain transfer) from the released flask master and the ML/02 and ML/01 results
+report = f"""Supplementary S7 (strain transfer, {LABEL}) from the released flask master and the model results
 
 Inputs: flask/flask_master.xlsx; {TRANSFER_PREDICTIONS.relative_to(CODE_ROOT).as_posix()}; {LOCO_PREDICTIONS.relative_to(CODE_ROOT).as_posix()}
 Forward holds out 18460bp (n = {int(s7.scenario.eq('Forward').sum())}); Reverse holds out 18460bp_DH5a (n = {int(s7.scenario.eq('Reverse').sum())}).

@@ -1,4 +1,8 @@
-"""Figure 6 plotting with GPR intervals and horizontal qPCR error bars."""
+"""Figure 6 plotting with model intervals and horizontal qPCR error bars.
+
+The vertical intervals are drawn from the columns lower_95 / upper_95 (GPR: mean +- 1.96 SD; EpICL: its asymmetric
+95 % interval) and the model name is the parameter model_label.
+"""
 
 from __future__ import annotations
 
@@ -15,6 +19,7 @@ from final_publication import figure_size
 def plot_figure6(
     plot_data: pd.DataFrame,
     keep_qpcr_bars: bool,
+    model_label: str = "GPR",
 ):
     """Replot frozen Figure 6 with neutral intervals and a condition-only legend."""
     colors = {
@@ -34,14 +39,11 @@ def plot_figure6(
     handles = []
     for group, label in labels.items():
         rows = plot_data.loc[plot_data["group_id"].eq(group)]
-        vertical = axis.errorbar(
-            rows["observed"], rows["predicted"],
-            yerr=1.96 * rows["prediction_std"], fmt="none",
-            ecolor=GPR_INTERVAL_COLOR, elinewidth=.8, capsize=0,
-            alpha=1.0, zorder=1,
+        vertical = axis.vlines(
+            rows["observed"], rows["lower_95"], rows["upper_95"],
+            colors=GPR_INTERVAL_COLOR, linewidth=.8, alpha=1.0, zorder=1,
         )
-        for collection in vertical[2]:
-            collection.set_gid("interval_bar")
+        vertical.set_gid("interval_bar")
         if keep_qpcr_bars:
             add_horizontal_qpcr_bars(
                 axis, rows, "observed", "predicted",
@@ -61,8 +63,8 @@ def plot_figure6(
     x_upper = float(
         np.ceil(plot_data["qpcr_upper"].max() / 50.0) * 50.0
     )
-    lower = float((plot_data["predicted"] - 1.96 * plot_data["prediction_std"]).min())
-    upper = float((plot_data["predicted"] + 1.96 * plot_data["prediction_std"]).max())
+    lower = float(plot_data["lower_95"].min())
+    upper = float(plot_data["upper_95"].max())
     y_low = min(0.0, lower)
     y_high = max(x_upper, upper)
     identity_end = min(x_upper, y_high)
@@ -75,7 +77,7 @@ def plot_figure6(
     zero.set_gid("zero_line")
     axis.set(
         xlabel="Observed qPCR derived PCN [-]",
-        ylabel="GPR predicted PCN [-]",
+        ylabel=f"{model_label} predicted PCN [-]",
         xlim=(0, x_upper), ylim=(y_low, y_high),
     )
     axis.xaxis.set_major_locator(MaxNLocator(nbins=5, prune="upper"))
@@ -106,8 +108,8 @@ def apply_figure6_display(figure, axis) -> dict:
 
     Size 85 mm x 100 mm; x 0 to 350 and y -40 to 310 PCN (equal spans, square plotting area, so the identity line
     keeps its visual meaning); the axes cross at the origin so negative predictions are visible below the x axis;
-    the vertical GPR 95 % prediction intervals are drawn light (alpha 0.22, linewidth 0.45), the horizontal qPCR
-    ranges keep their styling. GPR interval tails beyond the y range are clipped by the plotting window.
+    the vertical 95 % prediction intervals are drawn light (alpha 0.22, linewidth 0.45), the horizontal qPCR
+    ranges keep their styling. Interval tails beyond the y range are clipped by the plotting window.
     Returns the number of vertical and horizontal uncertainty collections that were found.
     """
     from matplotlib.collections import LineCollection
