@@ -22,7 +22,7 @@ from scipy import stats
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask, load_reactor
-from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.gpr import fit_predict_gpr
 from flowpcn.metrics import Z95
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort, load_reactor_v04_cohort_from_release
 from ML.functions import epicl_transfer as ep
@@ -45,12 +45,8 @@ REFERENCE = {("flask LOCO, 23 features", "GPR | PCN"): 122.376984, ("reactor LOR
 def gpr(train, test, features, y_train):
     """GPR mean and total predictive SD, plus the epistemic SD: total variance minus the fitted white-noise variance
     (the GPR's aleatoric part, constant by construction), all in the units of y_train."""
-    model = build_gpr(CONFIG["model"])
-    fit_gpr(model, train[features], y_train)
-    mean, std = predict_gpr(model, test[features])
-    est = model.named_steps["gpr"]
-    noise = float(est.kernel_.k2.noise_level) * float(np.squeeze(est._y_train_std)) ** 2
-    return mean, std, np.sqrt(np.clip(std ** 2 - noise, 0, None))
+    out = fit_predict_gpr(train, test, features, y=y_train, settings=CONFIG["model"])
+    return out["predicted"], out["prediction_std"], out["sigma_epistemic"]
 
 
 rows = []

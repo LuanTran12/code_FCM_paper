@@ -20,7 +20,7 @@ import pandas as pd
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_reactor
-from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.gpr import fit_predict_gpr
 from flowpcn.metrics import Z95_ROUNDED
 from ML.functions.mlgpr_v04_1 import load_reactor_v04_cohort_from_release
 from ML.functions.learning_curve_splits import learning_curve_splits
@@ -37,14 +37,7 @@ RUNS = sorted(reactor["group_id"].unique())
 
 
 def gpr(train, test):
-    model = build_gpr(CONFIG["model"])
-    fit_gpr(model, train[FEATURES], train["target_pcn"])
-    mean, std = (np.asarray(v, dtype=float) for v in predict_gpr(model, test[FEATURES]))
-    est = model.named_steps["gpr"]
-    noise = float(est.kernel_.k2.noise_level) * float(np.squeeze(est._y_train_std)) ** 2
-    return {"predicted": mean, "prediction_std": std, "lower_95": mean - Z95 * std, "upper_95": mean + Z95 * std,
-            "sigma_epistemic": np.sqrt(np.clip(std ** 2 - noise, 0, None)),
-            "sigma_aleatoric": np.full(len(mean), np.sqrt(noise))}
+    return fit_predict_gpr(train, test, FEATURES, "target_pcn", settings=CONFIG["model"], z=Z95)
 
 
 cache, rows, start = {}, [], time.time()

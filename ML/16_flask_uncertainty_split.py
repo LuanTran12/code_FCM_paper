@@ -20,7 +20,7 @@ import pandas as pd
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask
-from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.gpr import fit_predict_gpr
 from flowpcn.metrics import Z95
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort
 from ML.functions.learning_curve_splits import learning_curve_splits
@@ -40,12 +40,8 @@ assert len(GROUPS) == 21 and max(K_GRID) == len(GROUPS) - 1
 
 
 def gpr(train, test):
-    model = build_gpr(CONFIG["model"])
-    fit_gpr(model, train[F], train[TARGET])
-    mean, std = predict_gpr(model, test[F])
-    est = model.named_steps["gpr"]
-    noise = float(est.kernel_.k2.noise_level) * float(np.squeeze(est._y_train_std)) ** 2
-    return mean, std, np.sqrt(np.clip(std ** 2 - noise, 0, None)), np.sqrt(noise)
+    out = fit_predict_gpr(train, test, F, TARGET, settings=CONFIG["model"])
+    return out["predicted"], out["prediction_std"], out["sigma_epistemic"], out["sigma_aleatoric"][0]
 
 
 # %% A) per left-out cultivation, all 20 others in training (no new fits)

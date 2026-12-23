@@ -72,6 +72,37 @@ def predict_gpr(model: Pipeline, X: pd.DataFrame):
     return model.named_steps["gpr"].predict(transformed, return_std=True)
 
 
+def gpr_uncertainty_split(model: Pipeline, std):
+    """Split the GPR predictive SD into (epistemic SD per row, aleatoric SD).
+
+    Aleatoric = the fitted white-noise SD in target units (noise level x the training-target variance used by
+    normalize_y); epistemic = sqrt(total variance - noise variance), clipped at 0. Reads the private sklearn
+    attribute _y_train_std (scikit-learn 1.7), so this is the only place that does.
+    """
+    estimator = model.named_steps["gpr"]
+    noise = float(estimator.kernel_.k2.noise_level) * float(np.squeeze(estimator._y_train_std)) ** 2
+    std = np.asarray(std, dtype=float)
+    return np.sqrt(np.clip(std ** 2 - noise, 0, None)), np.sqrt(noise)
+
+
+def fit_predict_gpr(train: pd.DataFrame, test: pd.DataFrame, features, target=None, *, settings=None, y=None,
+                    z: float = INTERVAL_Z, observed=None) -> dict:
+    """Fit a fresh GPR on ``train`` (target column ``target``, or the values ``y``) and predict ``test``.
+
+    Returns predicted, prediction_std, lower_95 / upper_95 (predicted -/+ z SD), sigma_epistemic and sigma_aleatoric
+    (gpr_uncertainty_split), and logpdf of ``observed`` under the Gaussian predictive law when ``observed`` is given.
+    """
+    model = build_gpr(settings)
+    fit_gpr(model, train[features], train[target] if y is None else y)
+    mean, std = (np.asarray(v, dtype=float) for v in predict_gpr(model, test[features]))
+    epistemic, aleatoric = gpr_uncertainty_split(model, std)
+    out = {"predicted": mean, "prediction_std": std, "lower_95": mean - z * std, "upper_95": mean + z * std,
+           "sigma_epistemic": epistemic, "sigma_aleatoric": np.full(len(mean), aleatoric)}
+    if observed is not None:
+        out["logpdf"] = stats.norm.logpdf(np.asarray(observed, dtype=float), mean, std)
+    return out
+
+
 def grouped_gpr_predictions(
     data: pd.DataFrame,
     features: list[str],

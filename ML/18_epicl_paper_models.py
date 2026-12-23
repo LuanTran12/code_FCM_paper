@@ -35,7 +35,7 @@ CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask, load_reactor
 from flowpcn import metrics
-from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
+from flowpcn.gpr import fit_predict_gpr
 from ML.functions.reactor_evaluation import reactor_evaluation_rows
 from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort, load_reactor_v04_cohort_from_release, reactor_feature_list
 from ML.functions import epicl_transfer as ep
@@ -66,11 +66,8 @@ def epicl(train, test, features, target="target_pcn"):
 
 
 def gpr(train, test, features, target):
-    model = build_gpr(CONFIG["model"])
-    fit_gpr(model, train[features], train[target])
-    mean, std = predict_gpr(model, test[features])
-    return {"predicted": mean, "prediction_std": std, "lower_95": mean - Z * std, "upper_95": mean + Z * std,
-            "logpdf": stats.norm.logpdf(test[target].to_numpy(float), mean, std)}
+    out = fit_predict_gpr(train, test, features, target, settings=CONFIG["model"], z=Z, observed=test[target])
+    return {k: out[k] for k in ("predicted", "prediction_std", "lower_95", "upper_95", "logpdf")}
 
 
 def block(test, meta, out, target="target_pcn", **labels):
