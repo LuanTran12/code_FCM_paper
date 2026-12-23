@@ -73,7 +73,8 @@ def test_refitting_gives_identical_predictions(cohorts, fit_predict, model_name)
     first = fit_predict(model_name, train, test, features)
     second = fit_predict(model_name, train, test, features)
     for key in ("predicted", "prediction_std"):
-        np.testing.assert_allclose(first[key], second[key], rtol=1e-12 if model_name == "gpr" else 1e-9)
+        # GPR: multithreaded BLAS makes refits differ by up to ~1e-8 relative (see test_leakage_cv.NOISE_RTOL)
+        np.testing.assert_allclose(first[key], second[key], rtol=1e-6 if model_name == "gpr" else 1e-9)
 
 
 # --------------------------------------------------------------------------- skill

@@ -40,16 +40,15 @@ part (noise). EpICL needs Python 3.11, so its scripts run in a second environmen
 `ML/run_all.py` and before `Figure/run_all.py` (together about 1.5 h on a CPU):
 
 ```powershell
-python ML/20_gpr_reactor_learning_curve.py      # GPR environment, about 20 s
 py -3.11 -m venv .venv-epicl
 .\.venv-epicl\Scripts\Activate.ps1
 python -m pip install -r requirements-epicl.txt
-python ML/09_epicl_in_domain.py
-python ML/13_log_target.py
-python ML/16_flask_uncertainty_split.py
-python ML/18_epicl_paper_models.py
-python ML/19_epicl_reactor_learning_curve.py
+python ML/run_all.py --epicl    # ML/09, 13, 16, 18 and 19 in this order
 ```
+
+`ML/run_all.py` (GPR environment) already includes `ML/20_gpr_reactor_learning_curve.py`, the GPR counterpart of
+the EpICL learning curve. Every ML script writes `run_info.json` next to its tables: package versions, git commit
+and SHA-256 of the input tables and configs.
 
 `Figure/run_all.py` then draws each ML figure twice, from the GPR and with `--model epicl` (outputs in
 `results/figures/<script>_EpICL/`), and adds the GPR versus EpICL comparison figures. A single figure:
@@ -78,6 +77,11 @@ The script checks them against the released files.
 See [the model guide](ML/README.md) for the six analyses and their output folders.
 V04.1 denotes the flask model and V04 the reactor model. The feature lists and model
 settings are in [config/gpr.json](config/gpr.json).
+
+What one row of each table is, how rows become model inputs (and why 50 flask and 37 reactor
+rows are left out), where every value comes from and the known data problems are explained in
+[docs/data/DATA.md](docs/data/DATA.md). Every column of the three masters is described in
+[docs/data/data_dictionary.csv](docs/data/data_dictionary.csv).
 
 ## Units
 
@@ -111,9 +115,26 @@ The manuscript scripts use the feature tables supplied in the dataset.
 
 ## Tests
 
-Run the tests from the repository root. They use synthetic inputs.
+Run the tests from the repository root. `Data_extraction/tests` checks the `flowpcn` methods on synthetic
+inputs; `tests/` checks the released data and the models (it needs `raw_data_FCM_paper`, see `FCM_RELEASE_DIR`).
 
 ```powershell
 python -m pip install pytest
-python -m pytest -q
+python -m pytest -q                      # GPR environment, about 1 minute
+python -m pytest -q -m epicl             # EpICL environment: the EpICL versions of the same checks
+python -m pytest -q --runslow            # also run every ML script under a leak tracer (minutes; EpICL: ~1.5 h)
 ```
+
+| Test file | Checks |
+|---|---|
+| `tests/test_data_integrity.py` | IDs, cohort sizes and scope, no shared samples/runs/targets/calibrations between flask and reactor, no target-like feature, the data dictionary; known data problems as expected failures |
+| `tests/test_no_lookahead.py` | a feature at time t uses no later sample or online data |
+| `tests/test_leakage_cv.py` | no held-out sample or group in any training set; preprocessing fitted on training rows; held-out labels cannot change predictions (with a deliberately leaky model as positive control); scrambled targets give no skill |
+| `tests/test_model_behaviour.py` | reproduces the published metrics; determinism; beats the training mean; invariance to row order, feature order and units; direction of the DNA and plasmid-size effects; interval coverage and uncertainty behaviour |
+| `tests/test_script_trace.py` | runs each ML script with every fit and prediction traced (outputs go to a temporary folder) |
+| `tests/test_metrics.py` | the shared metrics equal the formulas they replaced |
+
+Known problems are marked `xfail(strict=True)`: they document the problem and fail ("unexpected pass") once it is
+fixed. `tests/diagnostics/stricter_splits.py` repeats the validation with whole constructs and whole reactor
+campaigns held out (a diagnostic, not a test). `python tests/tools/compare_results.py OLD NEW` compares two
+`results/` folders table by table and figure by figure.

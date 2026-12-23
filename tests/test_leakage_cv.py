@@ -21,6 +21,10 @@ from ML.functions import reactor_evaluation, strain_transfer
 from tests.helpers import DOMAINS, MODELS, TARGET, grouped_predictions, r2
 
 pytestmark = pytest.mark.data
+# The unchanged GPR is not bit-reproducible: multithreaded linear algebra sums in a varying order and the kernel
+# optimiser amplifies it to ~1e-8 relative between runs. A leak of the (x10, shuffled) labels changes predictions by
+# far more (see the positive control), so "unchanged" means within this tolerance.
+NOISE_RTOL = 1e-6
 
 
 @pytest.fixture(scope="module")
@@ -138,8 +142,8 @@ def test_held_out_labels_do_not_change_gpr_predictions(cohorts, fast_settings, d
         kwargs = dict(target=TARGET, group_column="group_id", model_settings=fast_settings, evaluation_groups=[group])
         original, _ = grouped_gpr_predictions(data, features, **kwargs)
         changed, _ = grouped_gpr_predictions(scrambled_labels(data, group), features, **kwargs)
-        np.testing.assert_array_equal(original["predicted"], changed["predicted"])
-        np.testing.assert_array_equal(original["prediction_std"], changed["prediction_std"])
+        np.testing.assert_allclose(original["predicted"], changed["predicted"], rtol=NOISE_RTOL)
+        np.testing.assert_allclose(original["prediction_std"], changed["prediction_std"], rtol=NOISE_RTOL)
 
 
 def test_held_out_labels_do_not_change_reactor_scenario_predictions(cohorts, fast_settings):
@@ -150,7 +154,7 @@ def test_held_out_labels_do_not_change_reactor_scenario_predictions(cohorts, fas
     original = reactor_evaluation.refit_reactor_scenarios(data, scenarios, **kwargs)[0]
     changed = reactor_evaluation.refit_reactor_scenarios(scrambled_labels(data, group), scenarios, **kwargs)[0]
     fold = original["held_out_group"].eq(group)
-    np.testing.assert_array_equal(original.loc[fold, "predicted"], changed.loc[fold, "predicted"])
+    np.testing.assert_allclose(original.loc[fold, "predicted"], changed.loc[fold, "predicted"], rtol=NOISE_RTOL)
 
 
 @pytest.mark.epicl

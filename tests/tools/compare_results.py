@@ -3,7 +3,7 @@
 Usage: python tests/tools/compare_results.py OLD_RESULTS NEW_RESULTS [--rtol 1e-12] [--epicl-rtol 1e-5] [--ignore NAME]
 
 CSV: same rows and columns; numeric columns within rtol (EpICL folders: --epicl-rtol, because batching changes EpICL
-predictions by ~1e-5); other columns identical. PNG: identical pixel arrays. SVG/PDF are skipped (they embed dates).
+predictions by ~1e-5); other columns identical. PNG: identical pixel arrays. SVG/PDF are skipped (they embed dates); run-time columns (seconds) are ignored.
 Prints one line per differing or missing file and exits with 1 if anything differs.
 """
 from __future__ import annotations
@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+TIMING_COLUMNS = {"seconds"}  # run times, not results
+
 
 def compare_csv(old: Path, new: Path, rtol: float) -> str | None:
     a, b = pd.read_csv(old), pd.read_csv(new)
@@ -24,6 +26,8 @@ def compare_csv(old: Path, new: Path, rtol: float) -> str | None:
         return f"shape {a.shape} -> {b.shape}"
     worst, problems = 0.0, []
     for column in a.columns:
+        if column in TIMING_COLUMNS:
+            continue
         x, y = a[column], b[column]
         if pd.api.types.is_numeric_dtype(x) and pd.api.types.is_numeric_dtype(y):
             xv, yv = x.to_numpy(float), y.to_numpy(float)

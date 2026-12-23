@@ -13,18 +13,25 @@ Run `python ML/run_all.py` from the repository root (a few minutes). Inputs: the
 | `05_reactor_feature_analysis.py` | Reactor feature scenarios and grouped permutation importance (Supplement S8) | `results/tables/05_reactor_feature_analysis/` |
 | `06_extraction_target_gpr.py` | Extraction target GPR: extracted plasmid DNA per cell [Mbp cell⁻¹], flask (210 samples, leave one cultivation out) and reactor (110 samples, leave one run out), same features and model (Supplement S9) | `results/tables/06_extraction_target_gpr/` |
 
-The model code is in the package `flowpcn` (`flowpcn.gpr`, `flowpcn.cohorts`). `functions/` holds the helpers of the
-strain transfer and of the reactor scenarios (S7, S8).
-The models use grouped cross-validation (config key `validation_status`).
+The model code is in the package `flowpcn` (`flowpcn.gpr`, `flowpcn.cohorts`, `flowpcn.metrics`). `functions/`
+(imported as `ML.functions` from the repository root) holds the cohort checks, the helpers of the strain transfer and
+of the reactor scenarios (S7, S8), the learning-curve splits and the EpICL wrapper.
+The models use grouped cross-validation (config key `validation_status`): one culture or run is held out at a time,
+while cultures of the same construct and runs of the same campaign stay in training (see
+`tests/diagnostics/stricter_splits.py` for the stricter hold-outs).
+
+Every script writes `run_info.json` next to its tables (time, package versions, git commit, SHA-256 of the input
+tables and configs). ML/01 and ML/03 also write `cohort_exclusions.csv`: every master row left out of the model and
+why. The leakage and behaviour tests of these models are in `tests/` (see the main README).
 
 ## EpICL models
 
 EpICL (Braun et al. 2026, arXiv:2612.04473) is a pretrained in-context regressor: no kernel fitting or tuning, and its
 predictive SD splits into an epistemic part (lack of data) and an aleatoric part (noise). The paper's ML figures can be
 drawn from EpICL or from the GPR (`--model gpr|epicl`, see `Figure/functions/model_choice.py`). The EpICL scripts run
-in a separate environment (Python 3.11, CPU, `requirements-epicl.txt`), not through `run_all.py`. Settings:
+in a separate environment (Python 3.11, CPU, `requirements-epicl.txt`) with `python ML/run_all.py --epicl`. Settings:
 `config/epicl.json` (small model, seed 42); learning curves: `config/learning_curve.json`. Run `ML/run_all.py`
-first, then in this order:
+first; `--epicl` then runs, in this order:
 
 | Script | Model | Output folder |
 |---|---|---|
@@ -33,7 +40,7 @@ first, then in this order:
 | `16_flask_uncertainty_split.py` | Flask: epistemic vs aleatoric SD per held-out cultivation and learning curve, EpICL and GPR (~40 min) | `results/tables/16_flask_uncertainty_split/` |
 | `18_epicl_paper_models.py` | EpICL versions of 01 to 06 (same cohorts, features, held-out groups and permutations) and the GPR vs EpICL statistics (~15 min) | `results/tables/18_epicl_paper_models/` |
 | `19_epicl_reactor_learning_curve.py` | Reactor learning curve with the 26 reactor features, EpICL (~15 min) | `results/tables/19_epicl_reactor_learning_curve/` |
-| `20_gpr_reactor_learning_curve.py` | GPR counterpart of 19 (same splits; aleatoric SD = fitted white noise). GPR environment, ~20 s | `results/tables/20_gpr_reactor_learning_curve/` |
+| `20_gpr_reactor_learning_curve.py` | GPR counterpart of 19 (same splits; aleatoric SD = fitted white noise). GPR environment, ~20 s, part of `ML/run_all.py` | `results/tables/20_gpr_reactor_learning_curve/` |
 
 Checks built into the scripts: 18 reproduces 09 (flask and reactor, EpICL) and its GPR rows of the extraction target
 reproduce 06; at k = all other groups the learning curves reproduce 01 / 03 (GPR) and 09 / 18 (EpICL).
