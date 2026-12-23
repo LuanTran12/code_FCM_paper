@@ -7,10 +7,18 @@ name = "flowpcn"
 version = "0.1.0"
 description = "Flow cytometry plasmid copy number: calibrated DNA per cell, intuitive data processing, features and GPR"
 requires-python = ">=3.10"
+dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+epicl = ["epicl==0.1.0", "torch==2.15.0", "pyarrow==19.0.1"]  # Python >= 3.11, see requirements-epicl.txt
 
 [tool.setuptools]
 package-dir = {"flowpcn" = "Data_extraction/flowpcn"}
 packages = ["flowpcn"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
 
 [tool.pytest.ini_options]
 pythonpath = [".", "Data_extraction"]

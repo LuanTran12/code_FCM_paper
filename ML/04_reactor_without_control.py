@@ -19,10 +19,9 @@ import pandas as pd
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_reactor
 from flowpcn.gpr import grouped_gpr_predictions, regression_metrics
-from functions.mlgpr_v04_1 import load_reactor_v04_cohort_from_release, reactor_feature_list
+from ML.functions.mlgpr_v04_1 import load_reactor_v04_cohort_from_release, reactor_feature_list
 
 MIN_PEARSON_R = 0.85
 MAX_MAE_MULTIPLIER = 1.5

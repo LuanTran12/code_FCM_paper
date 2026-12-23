@@ -27,7 +27,6 @@ import pandas as pd
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask, load_reactor
 from flowpcn.cohorts import flask_feature_list, reactor_feature_list
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr, prediction_summary

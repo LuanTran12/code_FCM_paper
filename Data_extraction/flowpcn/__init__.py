@@ -1,6 +1,6 @@
 """Generic methods for calibrated flow cytometry feature extraction."""
 
-__version__ = "0.1.0-review"
+__version__ = "0.1.0"
 
 from .extraction import (
     add_growth_features,
@@ -21,6 +21,7 @@ __all__ = [
     "gating",
     "gpr",
     "intuitive",
+    "metrics",
     "process_features",
     "add_growth_features",
     "extract_manifest",

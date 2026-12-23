@@ -19,10 +19,9 @@ import pandas as pd
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask
-from functions.mlgpr_v04_1 import load_flask_v04_1_cohort
-from functions.strain_transfer import fit_transfer_scenario
+from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort
+from ML.functions.strain_transfer import fit_transfer_scenario
 
 RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))

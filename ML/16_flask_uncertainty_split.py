@@ -19,12 +19,11 @@ import pandas as pd
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_flask
 from flowpcn.gpr import build_gpr, fit_gpr, predict_gpr
-from functions.mlgpr_v04_1 import load_flask_v04_1_cohort
-from functions.learning_curve_splits import learning_curve_splits
-from functions import epicl_transfer as ep
+from ML.functions.mlgpr_v04_1 import load_flask_v04_1_cohort
+from ML.functions.learning_curve_splits import learning_curve_splits
+from ML.functions import epicl_transfer as ep
 
 RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 TABLES = CODE_ROOT / "results/tables"

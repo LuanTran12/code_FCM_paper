@@ -19,11 +19,10 @@ import pandas as pd
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common.release_data import CONFIG as CONFIG_DIR, ResultDirectories, load_reactor
-from functions.mlgpr_v04_1 import load_reactor_v04_cohort_from_release, reactor_feature_list
-from functions import epicl_transfer as ep
-from functions.learning_curve_splits import learning_curve_splits
+from ML.functions.mlgpr_v04_1 import load_reactor_v04_cohort_from_release, reactor_feature_list
+from ML.functions import epicl_transfer as ep
+from ML.functions.learning_curve_splits import learning_curve_splits
 
 RESULTS = ResultDirectories.for_analysis(Path(__file__).stem)
 CONFIG = json.loads((CONFIG_DIR / "gpr.json").read_text(encoding="utf-8"))
