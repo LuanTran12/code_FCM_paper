@@ -81,9 +81,9 @@ for axis, (name, (letter, title, xlabel, ticks)) in zip(axes, SPECS.items()):
     axis.text(-0.16, 1.1, letter, transform=axis.transAxes, fontsize=PUBLICATION["text"]["panel_labelsize"],
               fontweight="bold", va="bottom")
 axes[0].set_ylabel("PCN (RMS over the samples of\na held-out cultivation or run)")
-handles = [Line2D([], [], color=EPI, marker="o", lw=1.6, markersize=4, label="epistemic SD (lack of similar training data)"),
-           Line2D([], [], color=ALE, marker="o", lw=1.6, markersize=4, label="aleatoric SD (scatter that remains)"),
-           Line2D([], [], color=ERR, ls="--", lw=1.1, label="RMSE (actual error)"),
+handles = [Line2D([], [], color=EPI, marker="o", lw=1.6, markersize=4, label="epistemic SD (absence of similar training samples)"),
+           Line2D([], [], color=ALE, marker="o", lw=1.6, markersize=4, label="aleatoric SD (irreducible component)"),
+           Line2D([], [], color=ERR, ls="--", lw=1.1, label="RMSE (observed error)"),
            Patch(facecolor="#bdbdbd", alpha=0.45, edgecolor="none", label="interquartile range (held-out groups × orders)")]
 fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=6.3, bbox_to_anchor=(0.5, 0.0),
            columnspacing=1.0, handletextpad=0.4)

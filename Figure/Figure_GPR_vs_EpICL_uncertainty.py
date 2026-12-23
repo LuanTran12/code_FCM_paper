@@ -109,11 +109,11 @@ for r, (domain, (_, title, edges)) in enumerate(DOMAINS.items()):
 for c in range(2):
     axes[0, c].text(1.0, 1.0, "coverage of the 95% interval", transform=axes[0, c].transAxes, ha="right",
                     va="bottom", fontsize=6, color=INK_2)
-handles = [Patch(facecolor=BAR, edgecolor="none", label="RMSE (actual error)"),
+handles = [Patch(facecolor=BAR, edgecolor="none", label="RMSE (observed error)"),
            Line2D([], [], marker="|", ls="none", color=INK, markersize=9, markeredgewidth=1.7,
-                  label="predictive SD (reported uncertainty)")]
+                  label="predictive SD (model uncertainty)")]
 fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, fontsize=6.8, bbox_to_anchor=(0.55, 0.0))
-fig.suptitle("Reported uncertainty against actual error, by predicted PCN (same held-out samples for both models)",
+fig.suptitle("Predictive uncertainty against observed error, by predicted PCN (same held-out samples for both models)",
              fontsize=9, color=INK, x=0.02, ha="left", y=0.99)
 fig.subplots_adjust(left=0.17, right=0.98, top=0.87, bottom=0.14, wspace=0.08, hspace=0.42)
 print(save_figure_triplet(fig, RESULTS.figures, STEM)[-1])
