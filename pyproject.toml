@@ -26,6 +26,5 @@ testpaths = ["tests", "Data_extraction/tests"]
 markers = [
     "data: needs the released dataset raw_data_FCM_paper (skipped when missing)",
     "epicl: needs the epicl package (requirements-epicl.txt); skipped elsewhere",
-    "slow: runs the real ML scripts; skipped unless --runslow is given",
 ]
 

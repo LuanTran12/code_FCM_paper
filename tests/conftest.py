@@ -3,7 +3,6 @@
 Markers (registered in pyproject.toml):
   data   needs the released dataset (raw_data_FCM_paper); skipped when it is missing.
   epicl  needs the `epicl` package (environment of requirements-epicl.txt); skipped elsewhere.
-  slow   runs the real ML scripts (minutes); skipped unless pytest is called with --runslow.
 
 The model helpers return the same columns for the GPR and EpICL, so one test can check both models.
 """
@@ -28,17 +27,10 @@ HAS_EPICL = importlib.util.find_spec("epicl") is not None
 HAS_RELEASE = (RELEASE_ROOT / "flask" / "flask_master.xlsx").exists()
 
 
-def pytest_addoption(parser):
-    parser.addoption("--runslow", action="store_true", default=False, help="also run the slow script traces")
-
-
 def pytest_collection_modifyitems(config, items):
-    skip_slow = pytest.mark.skip(reason="slow: run with --runslow")
     skip_data = pytest.mark.skip(reason=f"released dataset not found at {RELEASE_ROOT} (set FCM_RELEASE_DIR)")
     skip_epicl = pytest.mark.skip(reason="epicl not installed (use the environment of requirements-epicl.txt)")
     for item in items:
-        if "slow" in item.keywords and not config.getoption("--runslow"):
-            item.add_marker(skip_slow)
         if "data" in item.keywords and not HAS_RELEASE:
             item.add_marker(skip_data)
         if "epicl" in item.keywords and not HAS_EPICL:

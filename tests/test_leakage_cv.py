@@ -7,7 +7,6 @@ Leakage = information of a held-out sample reaching the model that predicts it. 
   isolation  a test row is predicted the same alone or together with other test rows
   control    a deliberately leaky model must fail the canary (proves the canary can fail)
   scramble   with targets shuffled across samples the models must learn nothing (R2 ~ 0)
-The scripts themselves are traced in test_script_trace.py.
 """
 from __future__ import annotations
 

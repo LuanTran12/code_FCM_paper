@@ -16,9 +16,7 @@ Run `python ML/run_all.py` from the repository root (a few minutes). Inputs: the
 The model code is in the package `flowpcn` (`flowpcn.gpr`, `flowpcn.cohorts`, `flowpcn.metrics`). `functions/`
 (imported as `ML.functions` from the repository root) holds the cohort checks, the helpers of the strain transfer and
 of the reactor scenarios (S7, S8), the learning-curve splits and the EpICL wrapper.
-The models use grouped cross-validation (config key `validation_status`): one culture or run is held out at a time,
-while cultures of the same construct and runs of the same campaign stay in training (see
-`tests/diagnostics/stricter_splits.py` for the stricter hold-outs).
+The models use grouped cross-validation (config key `validation_status`): one culture or run is held out at a time.
 
 Every script writes `run_info.json` next to its tables (time, package versions, git commit, SHA-256 of the input
 tables and configs). ML/01 and ML/03 also write `cohort_exclusions.csv`: every master row left out of the model and

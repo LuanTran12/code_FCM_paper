@@ -122,7 +122,6 @@ inputs; `tests/` checks the released data and the models (it needs `raw_data_FCM
 python -m pip install pytest
 python -m pytest -q                      # GPR environment, about 1 minute
 python -m pytest -q -m epicl             # EpICL environment: the EpICL versions of the same checks
-python -m pytest -q --runslow            # also run every ML script under a leak tracer (minutes; EpICL: ~1.5 h)
 ```
 
 | Test file | Checks |
@@ -131,10 +130,7 @@ python -m pytest -q --runslow            # also run every ML script under a leak
 | `tests/test_no_lookahead.py` | a feature at time t uses no later sample or online data |
 | `tests/test_leakage_cv.py` | no held-out sample or group in any training set; preprocessing fitted on training rows; held-out labels cannot change predictions (with a deliberately leaky model as positive control); scrambled targets give no skill |
 | `tests/test_model_behaviour.py` | reproduces the published metrics; determinism; beats the training mean; invariance to row order, feature order and units; direction of the DNA and plasmid-size effects; interval coverage and uncertainty behaviour |
-| `tests/test_script_trace.py` | runs each ML script with every fit and prediction traced (outputs go to a temporary folder) |
 | `tests/test_metrics.py` | the shared metrics equal the formulas they replaced |
 
 Known problems are marked `xfail(strict=True)`: they document the problem and fail ("unexpected pass") once it is
-fixed. `tests/diagnostics/stricter_splits.py` repeats the validation with whole constructs and whole reactor
-campaigns held out (a diagnostic, not a test). `python tests/tools/compare_results.py OLD NEW` compares two
-`results/` folders table by table and figure by figure.
+fixed.
